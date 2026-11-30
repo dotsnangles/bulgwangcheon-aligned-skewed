@@ -36,7 +36,18 @@ import {
   type CardSpec,
   type SkewedStationSpec,
 } from '../data/corpus.ts';
-import { DURATION, STAGE_H, STAGE_W } from '../data/timeline.ts';
+import {
+  CLAUSE_OUTER_MARGIN_X,
+  CLAUSE_Y_CENTERS,
+  COLOPHON,
+  DURATION,
+  evalStampEnvelope,
+  hasRoundHangulInitial,
+  INNER_DURATION,
+  mapMasterToInnerClock,
+  SLATES,
+} from '../data/slates.ts';
+import { STAGE_H, STAGE_W } from '../data/timeline.ts';
 import { getDecodedPlate, getPlateById } from '../illustrations.ts';
 import {
   computePanoramicLayouts,
@@ -882,8 +893,164 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
 
   const galeBannerEl = makeEl('div', 'gale-wind-banner', specialLayer, QUERY_GEN2);
 
-  /* --- 13. Loop Pure-White Wash --- */
+  /* --- 13. Loop Pure-White Wash (`z-index: 40`) & 6-Stanza Poetic Slate / Colophon Layer (`z-index: 50`) --- */
   const fadeWash = makeEl('div', 'stage-fade', root);
+
+  const makeRegMarkSvg = (): SVGSVGElement => {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', 'colophon-reg-mark');
+    svg.setAttribute('width', '44');
+    svg.setAttribute('height', '44');
+    svg.setAttribute('viewBox', '-24 -24 48 48');
+    svg.setAttribute('aria-hidden', 'true');
+    const ring = document.createElementNS(SVG_NS, 'circle');
+    ring.setAttribute('cx', '0');
+    ring.setAttribute('cy', '0');
+    ring.setAttribute('r', '14');
+    ring.setAttribute('fill', 'none');
+    ring.setAttribute('stroke', '#000000');
+    ring.setAttribute('stroke-width', '2.0');
+    const cross = document.createElementNS(SVG_NS, 'path');
+    cross.setAttribute('d', 'M0 -21 L0 -4 M0 4 L0 21 M-21 0 L-4 0 M4 0 L21 0');
+    cross.setAttribute('fill', 'none');
+    cross.setAttribute('stroke', '#000000');
+    cross.setAttribute('stroke-width', '2.0');
+    const pinhole = document.createElementNS(SVG_NS, 'circle');
+    pinhole.setAttribute('cx', '0');
+    pinhole.setAttribute('cy', '0');
+    pinhole.setAttribute('r', '1.5');
+    pinhole.setAttribute('fill', '#000000');
+    svg.append(ring, cross, pinhole);
+    return svg;
+  };
+
+  const essaySlateLayer = makeEl('div', 'essay-slate-layer', root);
+  essaySlateLayer.style.opacity = '0';
+  essaySlateLayer.style.visibility = 'hidden';
+
+  const stanzaDoms = SLATES.map((sl) => {
+    const groupEl = makeEl('div', 'slate-stanza-group', essaySlateLayer);
+    groupEl.dataset.slateId = sl.id;
+    groupEl.dataset.slateIndex = String(sl.index);
+    groupEl.style.opacity = '0';
+    groupEl.style.visibility = 'hidden';
+
+    const clauseWraps = sl.clauses.map((clauseText, cIdx) => {
+      const wrapEl = makeEl('div', 'slate-clause-wrap', groupEl);
+      wrapEl.dataset.slateIndex = String(sl.index);
+      wrapEl.dataset.clauseIndex = String(cIdx);
+      wrapEl.style.left = '820px';
+      wrapEl.style.top = `${Math.round(CLAUSE_Y_CENTERS[cIdx]! - 46)}px`;
+      wrapEl.style.opacity = '0';
+      wrapEl.style.visibility = 'hidden';
+      wrapEl.style.transform = 'none';
+
+      const ruleCls = hasRoundHangulInitial(clauseText)
+        ? 'slate-hair-rule is-round-initial'
+        : 'slate-hair-rule';
+      makeEl('span', ruleCls, wrapEl);
+      makeEl('span', 'slate-clause-text', wrapEl, clauseText);
+      return wrapEl;
+    });
+
+    return { groupEl, clauseWraps };
+  });
+
+  const colophonLayer = makeEl('div', 'slate-colophon-layer', essaySlateLayer);
+  colophonLayer.style.opacity = '0';
+  colophonLayer.style.visibility = 'hidden';
+
+  const colophonLeft = makeEl('div', 'colophon-wing is-left', colophonLayer);
+  colophonLeft.style.opacity = '0';
+  colophonLeft.style.visibility = 'hidden';
+  colophonLeft.style.transform = 'none';
+  colophonLeft.append(makeRegMarkSvg());
+  const leftRuleWrap = makeEl('span', 'colophon-rule-with-tick', colophonLeft);
+  makeEl('span', 'colophon-rule is-left', leftRuleWrap);
+  makeEl('span', 'colophon-vernier-tick', leftRuleWrap);
+
+  const colophonCenter = makeEl('div', 'colophon-center', colophonLayer);
+  colophonCenter.style.opacity = '0';
+  colophonCenter.style.visibility = 'hidden';
+  colophonCenter.style.transform = 'none';
+  makeEl('span', 'colophon-title-ko', colophonCenter, COLOPHON.titleKo);
+  const colophonEnGrid = makeEl('span', 'colophon-title-en', colophonCenter);
+  makeEl('span', 'colophon-en-left', colophonEnGrid, COLOPHON.titleEnLeft);
+  makeEl('span', 'colophon-en-slash', colophonEnGrid, COLOPHON.titleEnSlash);
+  makeEl('span', 'colophon-en-right', colophonEnGrid, COLOPHON.titleEnRight);
+
+  const colophonRight = makeEl('div', 'colophon-wing is-right', colophonLayer);
+  colophonRight.style.opacity = '0';
+  colophonRight.style.visibility = 'hidden';
+  colophonRight.style.transform = 'none';
+  makeEl('span', 'colophon-year', colophonRight, COLOPHON.year);
+  makeEl('span', 'colophon-rule is-right', colophonRight);
+  colophonRight.append(makeRegMarkSvg());
+
+  const colophonBlocks = [colophonLeft, colophonCenter, colophonRight] as const;
+
+  let slateLayoutMeasured = false;
+  let slateLayoutPostFont = false;
+
+  /**
+   * Measure intrinsic pixel widths/heights of all 18 clauses & 3 colophon blocks once fonts are settled,
+   * then lock exact integer-pixel `left` & `top` coordinates (`Gap_12 === Gap_23`, symmetric `820px` margins,
+   * `Y_center = [148, 216, 284]`, colophon `X_center = [1360, 3240, 5120], Y = 216`) with ZERO subpixel transforms.
+   */
+  const layoutEssaySlates = (): void => {
+    let anyMeasured = false;
+    for (let k = 0; k < stanzaDoms.length; k++) {
+      const wraps = stanzaDoms[k]!.clauseWraps;
+      const w0 = wraps[0]!.offsetWidth;
+      const w1 = wraps[1]!.offsetWidth;
+      const w2 = wraps[2]!.offsetWidth;
+      if (w0 <= 0 || w1 <= 0 || w2 <= 0) continue;
+      anyMeasured = true;
+
+      const marginX = CLAUSE_OUTER_MARGIN_X;
+      const gap = (STAGE_W - marginX * 2 - w0 - w1 - w2) * 0.5;
+      const lefts = [
+        marginX,
+        Math.round(marginX + w0 + gap),
+        Math.round(marginX + w0 + gap + w1 + gap),
+      ];
+      for (let c = 0; c < 3; c++) {
+        const w = wraps[c]!;
+        const h = w.offsetHeight;
+        w.style.left = `${lefts[c]}px`;
+        w.style.top = `${Math.round(CLAUSE_Y_CENTERS[c]! - h * 0.5)}px`;
+      }
+    }
+
+    const colTargets = [
+      { el: colophonLeft, cx: COLOPHON.leftX, cy: COLOPHON.y },
+      { el: colophonCenter, cx: COLOPHON.centerX, cy: COLOPHON.y },
+      { el: colophonRight, cx: COLOPHON.rightX, cy: COLOPHON.y },
+    ];
+    for (const ct of colTargets) {
+      const cw = ct.el.offsetWidth;
+      const ch = ct.el.offsetHeight;
+      if (cw > 0 && ch > 0) {
+        ct.el.style.left = `${Math.round(ct.cx - cw * 0.5)}px`;
+        ct.el.style.top = `${Math.round(ct.cy - ch * 0.5)}px`;
+      }
+    }
+
+    if (anyMeasured) {
+      slateLayoutMeasured = true;
+      if (fontsLoadedFlag || (typeof document !== 'undefined' && document.fonts?.status === 'loaded')) {
+        slateLayoutPostFont = true;
+      }
+    }
+  };
+
+  layoutEssaySlates();
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    document.fonts.ready.then(() => {
+      fontsLoadedFlag = true;
+      layoutEssaySlates();
+    });
+  }
 
   /* --- Three.js Perspective Camera (`1 world unit = 1px @ z=0`) --- */
   const CAM_FOV_DEG = 22;
@@ -1150,8 +1317,12 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
   const lastFragColor: string[] = new Array(fragments.length).fill('#000000');
   const lastFragZIdx = new Int16Array(fragments.length).fill(-1);
 
-  function getFocusX(tRaw: number): number {
-    const t = ((tRaw % DURATION) + DURATION) % DURATION;
+  let lastRenderedInnerT = Number.NaN;
+  let lastRenderedWorldVisible = true;
+  let lastSlateLayerVisible = false;
+
+  function getInnerFocusX(tInnerRaw: number): number {
+    const t = clamp(tInnerRaw, 0, INNER_DURATION);
     for (let i = 0; i < FOCUS_KEYFRAMES.length - 1; i++) {
       const k0 = FOCUS_KEYFRAMES[i]!;
       const k1 = FOCUS_KEYFRAMES[i + 1]!;
@@ -1165,11 +1336,136 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
     return FOCUS_KEYFRAMES[0]!.x;
   }
 
+  function getFocusX(tMasterRaw: number): number {
+    const mapped = mapMasterToInnerClock(tMasterRaw);
+    const tM = mapped.tMaster;
+    const slate6Start = SLATES[SLATES.length - 1]!.mStart; // 240.0
+    const slate1End = SLATES[0]!.mEnd; // 8.0
+    if (tM >= slate6Start || tM < slate1End) {
+      // Seamless 24.0s bookend cosine-bell spline (`1220 -> 3240 @ 251.2s -> 1220`, peak `<= 9.44 px/f`, `0.00px` loop seam)
+      const s = tM >= slate6Start ? tM - slate6Start : tM + (DURATION - slate6Start);
+      const peakOffset = 11.2; // t = 251.2s = center of Title Colophon 5.0s hold
+      const sTotal = DURATION - slate6Start + slate1End; // 24.0s
+      if (s <= peakOffset) {
+        const u = 0.5 * (1 - Math.cos((Math.PI * s) / peakOffset));
+        return lerp(1220, 3240, u);
+      }
+      const u = 0.5 * (1 - Math.cos((Math.PI * (s - peakOffset)) / (sTotal - peakOffset)));
+      return lerp(3240, 1220, u);
+    }
+    if (mapped.activeSlateIdx > 0 && mapped.activeSlateIdx < SLATES.length - 1) {
+      const sl = SLATES[mapped.activeSlateIdx]!;
+      if (sl.pauseAt !== sl.resumeAt) {
+        const xA = getInnerFocusX(sl.pauseAt);
+        const xB = getInnerFocusX(sl.resumeAt);
+        return lerp(xA, xB, smoothstep(sl.mStart, sl.mEnd, tM));
+      }
+    }
+    return getInnerFocusX(mapped.tInner);
+  }
+
+  function renderEssaySlates(tMaster: number, activeSlateIdx: number): void {
+    if (
+      !slateLayoutMeasured ||
+      (!slateLayoutPostFont && (fontsLoadedFlag || (typeof document !== 'undefined' && document.fonts?.status === 'loaded')))
+    ) {
+      layoutEssaySlates();
+    }
+
+    if (activeSlateIdx < 0) {
+      if (lastSlateLayerVisible) {
+        essaySlateLayer.style.opacity = '0';
+        essaySlateLayer.style.visibility = 'hidden';
+        for (const st of stanzaDoms) {
+          st.groupEl.style.opacity = '0';
+          st.groupEl.style.visibility = 'hidden';
+          for (const cw of st.clauseWraps) {
+            cw.style.opacity = '0';
+            cw.style.visibility = 'hidden';
+            cw.style.transform = 'none';
+          }
+        }
+        colophonLayer.style.opacity = '0';
+        colophonLayer.style.visibility = 'hidden';
+        for (const cb of colophonBlocks) {
+          cb.style.opacity = '0';
+          cb.style.visibility = 'hidden';
+          cb.style.transform = 'none';
+        }
+        lastSlateLayerVisible = false;
+      }
+      return;
+    }
+
+    if (!lastSlateLayerVisible) {
+      essaySlateLayer.style.opacity = '1';
+      essaySlateLayer.style.visibility = 'visible';
+      lastSlateLayerVisible = true;
+    }
+
+    for (let k = 0; k < stanzaDoms.length; k++) {
+      const st = stanzaDoms[k]!;
+      const sl = SLATES[k]!;
+      const isCurrent = k === activeSlateIdx && tMaster >= sl.strikeTimes[0] && tMaster < sl.retractEnd;
+      if (!isCurrent) {
+        st.groupEl.style.opacity = '0';
+        st.groupEl.style.visibility = 'hidden';
+        for (const cw of st.clauseWraps) {
+          cw.style.opacity = '0';
+          cw.style.visibility = 'hidden';
+          cw.style.transform = 'none';
+        }
+        continue;
+      }
+
+      st.groupEl.style.opacity = '1';
+      st.groupEl.style.visibility = 'visible';
+      for (let c = 0; c < 3; c++) {
+        const cw = st.clauseWraps[c]!;
+        const env = evalStampEnvelope(tMaster, sl.strikeTimes[c]!, sl.retractStart, sl.retractEnd);
+        if (env.opacity <= 0.0005) {
+          cw.style.opacity = '0';
+          cw.style.visibility = 'hidden';
+          cw.style.transform = 'none';
+        } else {
+          cw.style.visibility = 'visible';
+          cw.style.opacity = env.opacity >= 0.9999 ? '1' : env.opacity.toFixed(4);
+          cw.style.transform =
+            env.settled || env.yOff <= 0.005 ? 'none' : `translateY(${env.yOff.toFixed(2)}px)`;
+        }
+      }
+    }
+
+    const colEnv =
+      activeSlateIdx === SLATES.length - 1
+        ? evalStampEnvelope(tMaster, COLOPHON.stampAt, COLOPHON.retractStart, COLOPHON.retractEnd)
+        : { opacity: 0, yOff: 0, settled: true };
+    if (colEnv.opacity <= 0.0005) {
+      colophonLayer.style.opacity = '0';
+      colophonLayer.style.visibility = 'hidden';
+      for (const cb of colophonBlocks) {
+        cb.style.opacity = '0';
+        cb.style.visibility = 'hidden';
+        cb.style.transform = 'none';
+      }
+    } else {
+      colophonLayer.style.opacity = '1';
+      colophonLayer.style.visibility = 'visible';
+      const opStr = colEnv.opacity >= 0.9999 ? '1' : colEnv.opacity.toFixed(4);
+      const trStr =
+        colEnv.settled || colEnv.yOff <= 0.005 ? 'none' : `translateY(${colEnv.yOff.toFixed(2)}px)`;
+      for (const cb of colophonBlocks) {
+        cb.style.visibility = 'visible';
+        cb.style.opacity = opStr;
+        cb.style.transform = trStr;
+      }
+    }
+  }
+
   /**
-   * 100% Pure Deterministic Frame Renderer (`0 LSB` error under arbitrary jumps).
+   * 100% Pure Deterministic Inner Main-Body Renderer (`0.0s .. 200.0s`, zero-regression).
    */
-  function renderAt(tRaw: number): void {
-    const t = ((tRaw % DURATION) + DURATION) % DURATION;
+  function renderWorldAt(t: number): void {
     const pulse = beatPulse(t, 1);
     const activeCanvasPlates: string[] = [];
     let activeCosineBands = '';
@@ -3378,23 +3674,52 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
       ctx.restore();
     }
 
-    // -----------------------------------------------------------------------
-    // 8. SYMMETRIC `1.50s` (`198.95s..200.00s` + `0.00s..0.45s`) `100.00%` PURE #FFFFFF LOOP
-    // -----------------------------------------------------------------------
+    root.dataset.activeCanvasPlates = activeCanvasPlates.join(',');
+    root.dataset.activeCosineBands = activeCosineBands;
+    root.dataset.activeCosineBoxes = activeCosineBoxes.join(';');
+  }
+
+  /**
+   * 100% Pure Deterministic `252.0s` Exhibition Master Frame Renderer (`0 LSB` error under arbitrary jumps).
+   */
+  function renderAt(tMasterRaw: number): void {
+    const mapped = mapMasterToInnerClock(tMasterRaw);
+    const t = clamp(mapped.tInner, 0, INNER_DURATION);
+
+    // 8. SYMMETRIC PURE #FFFFFF LOOP + INTERTITLE BOUNDARY WASH SYNTHESIS
     const washEnd = t >= 198.95 ? 1.0 : smootherstep(198.30, 198.95, t);
     const washStart = t <= 0.45 ? 1.0 : 1 - smootherstep(0.45, 0.98, t);
-    const washAlpha = Math.max(washEnd, washStart);
-    fadeWash.style.opacity = washAlpha.toFixed(4);
+    const innerWashAlpha = Math.max(washEnd, washStart);
+    const totalWashAlpha = Math.max(innerWashAlpha, mapped.extraWashAlpha);
+    fadeWash.style.opacity = totalWashAlpha.toFixed(4);
 
-    if (washAlpha >= 0.999) {
+    if (totalWashAlpha >= 0.9999) {
+      if (t !== lastRenderedInnerT) {
+        renderWorldAt(t);
+        lastRenderedInnerT = t;
+      }
+      if (lastRenderedWorldVisible) {
+        world.style.visibility = 'hidden';
+        lastRenderedWorldVisible = false;
+      }
       root.dataset.activeCanvasPlates = '';
       root.dataset.activeCosineBands = '';
       root.dataset.activeCosineBoxes = '';
     } else {
-      root.dataset.activeCanvasPlates = activeCanvasPlates.join(',');
-      root.dataset.activeCosineBands = activeCosineBands;
-      root.dataset.activeCosineBoxes = activeCosineBoxes.join(';');
+      if (!lastRenderedWorldVisible) {
+        world.style.visibility = 'visible';
+        lastRenderedWorldVisible = true;
+      }
+      renderWorldAt(t);
+      lastRenderedInnerT = t;
+      if (totalWashAlpha >= 0.999) {
+        root.dataset.activeCanvasPlates = '';
+        root.dataset.activeCosineBands = '';
+        root.dataset.activeCosineBoxes = '';
+      }
     }
+
+    renderEssaySlates(mapped.tMaster, mapped.activeSlateIdx);
   }
 
   renderAt(0);

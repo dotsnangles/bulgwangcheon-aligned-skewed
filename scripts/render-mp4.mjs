@@ -58,7 +58,7 @@ Usage:
 Options:
   --fps=30              프레임레이트 (기본 30, 예: --fps=60)
   --start=0             시작 초 (기본 0)
-  --duration=<초>       렌더 길이 초 (기본 120 - start)
+  --duration=<초>       렌더 길이 초 (기본 ${DURATION} - start)
   --out=<파일>          출력 MP4 경로 (기본 ${DEFAULT_OUT})
   --workers=<N>         병렬 Chromium 워커 수 (기본 min(4, max(2, cpus - 2)))
   --crf=15              libx264 CRF (기본 15)

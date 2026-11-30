@@ -1,31 +1,42 @@
 #!/usr/bin/env node
 /**
- * Quantitative Museum-Grade Artwork Integrity & 6,000-Frame Kinematic Verifier
- * (`scripts/verify-artwork.mjs` — 200.0s / 100-Bar / G1~G8 Master Gate Suite)
+ * Quantitative Museum-Grade Artwork Integrity & 7,560-Frame Kinematic Verifier
+ * (`scripts/verify-artwork.mjs` — 252.0s / 126-Bar / G1~G9 Master Gate Suite)
  *
- * Evaluates 8 strict gates in Headless Chromium (`6480 × 432`, `/?raw=1` + Studio `1440 × 960`):
- *   - G1 (Deterministic Purity): 12 forward vs scrambled timestamps across `0..200s` (`max_abs_diff === 0 LSB`) + all `<img>` decoded.
+ * Evaluates 9 strict gates in Headless Chromium (`6480 × 432`, `/?raw=1` + Studio `1440 × 960`):
+ *   - G1 (Deterministic Purity): 12 mapped main-body timestamps across `0..252s` (`max_abs_diff === 0 LSB`) + all `<img>` decoded.
  *   - G2 (2D/3D Zero Collision & Sanctuary):
- *       `press@7.5s`, `press@8.8s` (`>= 12px` formula clearance & `clip-path: none`),
- *       `page@50.5s`, `spectrum2D@65.0s (+16px barcode)`, `reading2D@82.5s`, `meaning2D@108.5s`, `orbit2D@133.0s` (`0` AABB overlaps)
- *       + `sphere3D@144.0s` (`0` central `.orbit-center-sanctuary` intrusions).
+ *       `press@M(7.5)`, `press@M(8.8)` (`>= 12px` formula clearance & `clip-path: none`),
+ *       `page@M(50.5)`, `spectrum2D@M(65/70/75) (+20px barcode)`, `reading2D`, `meaning2D`, `orbit2D` (`0` AABB overlaps)
+ *       + `sphere3D` (`0` central `.orbit-center-sanctuary` intrusions) + 5 pure-white canyons + 3D foreground + COS badges.
  *   - G3 (Pure-White Ground, `rgain=0.90` White-Point & Zero-Sticker Typography):
  *       Mean pure-white (`>= 245`) `>= 78%` + `/?raw=1&rgain=0.90` `RGB(255,255,255)` ground
  *       + floating typography (`backgroundColor === rgba(0,0,0,0)` & `boxShadow === none`).
- *   - G4 (Zero Chrome/HUD, 400-Timestamp Simultaneous Plate Disjointness & 3-Band Cosine Scan):
- *       Zero UI/HUD/PL.04 + `0.0s..199.5s` (`0.5s` step, `400` timestamps) DOM `<img>` + `<canvas>` simultaneous duplicate plates `=== 0`
+ *   - G4 (Zero Chrome/HUD, 504-Timestamp Simultaneous Plate Disjointness & 3-Band Cosine Scan):
+ *       Zero UI/HUD/PL.04 + `0.0s..251.5s` (`0.5s` step, `504` timestamps) DOM `<img>` + `<canvas>` simultaneous duplicate plates `=== 0`
  *       + `24/24` unique `Gen1+Gen2 Skewed` plates + `Act II.2` cosine arcs rendered across Upper (`Y<150`), Mid (`150..280`), Lower (`Y>280`).
- *   - G5 (30m Full-Span Active & `0.70s` Loop): 13 timestamps 3-zone active & `|corr| < 0.85` + `t=199.60s` pure white `100.00%` + loop (`0.0s` vs `199.967s`) `0 LSB`.
- *   - G6 (Zero-Freeze Full + Left/Right Archipelago Guard): 16 intervals across `200s` `>= 5,000 px` + archipelago Left (`X<1650`) `>= 2,000 px` & Right (`X>5900`) `>= 1,500 px`.
- *   - G7 (Physical Bezel Safe Envelope): 16 timestamps all visible elements strictly within `Y ∈ [20px, 410px]`.
- *   - G8 (6,000-Frame Kinematic Smoothness, Cold Webfont Race & 60fps Studio):
- *       1) `f = 0..5999` (`dt = 1/30s`): `.frag` chatter reversals `=== 0`, `.frag` `|Δop| > 0.20` `=== 0`,
- *          `.monolith-card` overlapping `z-index` flips `=== 0`, `getFocusX(t)` step `<= 12.0 px/frame`.
+ *   - G5 (30m Full-Span Active & Symmetric Pure-White Loop):
+ *       13 mapped timestamps 3-zone active & `|corr| < 0.85` + `0.00s, 0.35s, 251.20s, 251.967s` pure white `100.00%` + loop (`0.0s` vs `251.967s`) `0 LSB`.
+ *   - G6 (Zero-Freeze Full + Left/Right Archipelago Guard):
+ *       16 mapped intervals `>= 5,000 px` + archipelago Left (`X<1650`) `>= 2,000 px` & Right (`X>5900`) `>= 1,500 px`.
+ *   - G7 (Physical Bezel Safe Envelope): 16 mapped timestamps all visible elements strictly within `Y ∈ [20px, 410px]`.
+ *   - G8 (7,560-Frame Kinematic Smoothness, Cold Webfont Race & 60fps Studio):
+ *       1) `f = 0..7559` (`dt = 1/30s`): `.frag` chatter reversals `=== 0`, `.frag` `|Δop| > 0.20` `=== 0`,
+ *          `.monolith-card` overlapping `z-index` flips `=== 0`, `getFocusX(t)` step `<= 12.0 px/frame` (incl. loop wrap).
  *       2) Cold network (`.woff2` delayed `150ms`) on `/?pause=1`: `history` 1-cycle rewind Y step `<= 2.5 px` (discontinuity `<= 1.0 px`)
  *          + Studio (`1440×960`) 30-frame avg render time in `Helix3D` & `Sphere3D` `<= 18.5 ms` (`>= 54 fps`).
+ *   - G9 (6-Stanza Poetic Essay Slates & Fine-Press Colophon — 7 Sub-Checks):
+ *       1) Webfont glyph completeness (`0` fallback: offline `.woff2` cmap + `fvar` `wght` + browser `document.fonts.check`)
+ *       2) Zero underlay bleed (`100.00% RGB(255,255,255)` / `0 LSB` when `.essay-slate-layer` is hidden during all 6 slate holds)
+ *       3) 3-zone active & non-duplicated (`>= 800 px` per zone & `|corr| < 0.25` for 6 stanzas + 3-wing colophon pixel render at `249.5s`)
+ *       4) Rock-Still hold (`1.0s` delta `=== 0 px / 0 LSB` across all 6 stanzas `mStart+3.2 vs mStart+4.2` & colophon `248.5 vs 249.5`)
+ *       5) Single-line & safe envelope (`Y ∈ [64, 368]`, `X ∈ [240, 6240]`, all 18 clauses `height <= 95px`, `0` AABB collisions)
+ *       6) Pure carbon ink & zero-sticker/zero-filter + `?rgain=0.90` pure white `RGB(255,255,255)` preservation
+ *       7) Exact `120 BPM` (`0.50s`) downbeat strike phase assertion across all 18 clauses & colophon (`< 1e-6` + live DOM probe)
  */
 
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import path from 'node:path';
 import { chromium } from 'playwright';
 import {
   DURATION,
@@ -33,6 +44,7 @@ import {
   ensureChromiumInstalled,
   ensureDistBuilt,
   parseCliArgs,
+  ROOT_DIR,
   STAGE_H,
   STAGE_W,
   startDistServer,
@@ -40,6 +52,163 @@ import {
 
 const FRAME_PIXELS = STAGE_W * STAGE_H;
 const FRAME_BYTES = FRAME_PIXELS * 3;
+const TOTAL_FRAMES = Math.round(DURATION * 30);
+
+const SLATES_SPEC = [
+  {
+    id: 'slate-1',
+    pauseAt: 0.0,
+    resumeAt: 0.0,
+    mStart: 0.0,
+    mEnd: 8.0,
+    dur: 8.0,
+    strikes: [0.5, 1.5, 2.5],
+    clauses: [
+      '정답이 매끄러워질수록',
+      '머뭇거리던 기억의 모서리는 깎이고,',
+      '모든 질문은 하나의 평균에 갇힌다.',
+    ],
+  },
+  {
+    id: 'slate-2',
+    pauseAt: 13.0,
+    resumeAt: 13.0,
+    mStart: 21.0,
+    mEnd: 29.0,
+    dur: 8.0,
+    strikes: [21.5, 22.5, 23.5],
+    clauses: [
+      '물음의 각도를 비스듬히 꺾자',
+      '익숙한 대답의 바깥을 가로질러',
+      '아득히 먼 시간의 지층이 드러난다.',
+    ],
+  },
+  {
+    id: 'slate-3',
+    pauseAt: 43.6,
+    resumeAt: 43.6,
+    mStart: 59.6,
+    mEnd: 67.6,
+    dur: 8.0,
+    strikes: [60.0, 61.0, 62.0],
+    clauses: [
+      '닫힌 문단은 시선을 한 줄로 묶는다.',
+      '완결된 지면의 이음매를 갈라',
+      '문장들을 낱개의 숨결로 풀어놓는다.',
+    ],
+  },
+  {
+    id: 'slate-4',
+    pauseAt: 76.55,
+    resumeAt: 78.0,
+    mStart: 100.55,
+    mEnd: 110.0,
+    dur: 9.45,
+    strikes: [101.0, 102.0, 103.0],
+    clauses: [
+      '평면의 기록은 거니는 시공간이 되고,',
+      '가장 멀리 밀려난 희미한 조각마저',
+      '지워지지 않은 채 자리를 지킨다.',
+    ],
+  },
+  {
+    id: 'slate-5',
+    pauseAt: 149.6,
+    resumeAt: 150.0,
+    mStart: 181.6,
+    mEnd: 190.0,
+    dur: 8.4,
+    strikes: [182.0, 183.0, 184.0],
+    clauses: [
+      '가장자리의 한 구절에 눈길이 멈추면,',
+      '애초에 품었던 목적은 허물어져',
+      '처음의 질문마저 흔적 없이 흩어진다.',
+    ],
+  },
+  {
+    id: 'slate-6',
+    pauseAt: 200.0,
+    resumeAt: 200.0,
+    mStart: 240.0,
+    mEnd: 256.0,
+    dur: 16.0,
+    strikes: [240.0, 241.0, 242.0],
+    clauses: [
+      '평균의 바깥에는 답으로 닿지 못한다.',
+      '끝내 남겨진 파편 위에서',
+      '사람의 다음 질문이 시작된다.',
+    ],
+  },
+];
+
+const COLOPHON_SPEC = {
+  titleKo: '정렬과 사선',
+  titleEn: 'ALIGNED / SKEWED',
+  year: '2026',
+  stampAt: 248.5,
+  holdA: 249.5,
+  holdB: 250.5,
+  stillT: 251.0,
+};
+
+function mapInnerToMaster(tInner) {
+  if (tInner <= 13.0) return Number((tInner + 8.0).toFixed(6));
+  if (tInner <= 43.6) return Number((tInner + 16.0).toFixed(6));
+  if (tInner <= 76.55) return Number((tInner + 24.0).toFixed(6));
+  if (tInner <= 149.6) return Number((tInner + 32.0).toFixed(6));
+  return Number((tInner + 40.0).toFixed(6));
+}
+
+function verifyOfflineFontCmaps() {
+  const serifPath = path.join(ROOT_DIR, 'public/fonts/NotoSerifKR-Variable.woff2');
+  const monoPath = path.join(ROOT_DIR, 'public/fonts/JetBrainsMono-Variable.woff2');
+  const koreanRequired = SLATES_SPEC.flatMap((s) => s.clauses).join('') + COLOPHON_SPEC.titleKo;
+  const monoRequired = `${COLOPHON_SPEC.titleEn} ${COLOPHON_SPEC.year}`;
+
+  const pyScript = `
+import json, sys
+from fontTools.ttLib import TTFont
+
+serif_path, mono_path, ko_req, mono_req = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+sf = TTFont(serif_path)
+scmap = sf.getBestCmap()
+sfvar = {a.axisTag: [a.minValue, a.maxValue] for a in sf['fvar'].axes} if 'fvar' in sf else {}
+ko_missing = sorted({ch for ch in ko_req if not ch.isspace() and ord(ch) not in scmap})
+
+mf = TTFont(mono_path)
+mcmap = mf.getBestCmap()
+mono_missing = sorted({ch for ch in mono_req if not ch.isspace() and ord(ch) not in mcmap})
+
+print(json.dumps({
+    "serifGlyphs": len(sf.getGlyphOrder()),
+    "serifWght": sfvar.get("wght"),
+    "koMissing": ko_missing,
+    "monoMissing": mono_missing,
+}, ensure_ascii=False))
+`;
+
+  const res = spawnSync(
+    'uv',
+    ['run', '--with', 'fonttools', '--with', 'brotli', 'python', '-c', pyScript, serifPath, monoPath, koreanRequired, monoRequired],
+    { encoding: 'utf-8', cwd: ROOT_DIR },
+  );
+  if (res.status !== 0) {
+    return {
+      ok: false,
+      error: (res.stderr || res.stdout || 'uv fonttools failed').trim(),
+      koMissing: ['<tool-error>'],
+      monoMissing: ['<tool-error>'],
+    };
+  }
+  const parsed = JSON.parse(res.stdout.trim());
+  const wghtOk =
+    Array.isArray(parsed.serifWght) && parsed.serifWght[0] <= 200 && parsed.serifWght[1] >= 900;
+  return {
+    ok: parsed.koMissing.length === 0 && parsed.monoMissing.length === 0 && wghtOk,
+    ...parsed,
+    wghtOk,
+  };
+}
 
 function decodePngToRgb24(pngBuffer) {
   return new Promise((resolve, reject) => {
@@ -229,20 +398,38 @@ async function main() {
     await page.goto(url, { waitUntil: 'load', timeout: 60000 });
     await page.evaluate(() => window.motionReady);
 
+    // Cross-assert browser `window.mapInnerToMaster` agrees with verifier `mapInnerToMaster`
+    const mapParityOk = await page.evaluate((pairs) => {
+      if (typeof window.mapInnerToMaster !== 'function') return false;
+      return pairs.every(([ti, expected]) => Math.abs(window.mapInnerToMaster(ti) - expected) < 1e-6);
+    }, [
+      [7.5, mapInnerToMaster(7.5)],
+      [28.0, mapInnerToMaster(28.0)],
+      [56.0, mapInnerToMaster(56.0)],
+      [94.5, mapInnerToMaster(94.5)],
+      [144.0, mapInnerToMaster(144.0)],
+      [182.0, mapInnerToMaster(182.0)],
+    ]);
+    if (!mapParityOk) {
+      throw new Error('window.mapInnerToMaster 가 노출되지 않았거나 검증기 매핑과 불일치합니다.');
+    }
+
     console.log('\n================================================================================================');
-    console.log(` 〈정렬과 사선 (Aligned / Skewed)〉 — 200.0s (${Math.round(DURATION * 30)}f) 8대 정량 & 운동학 무결성 검증 (G1~G8)`);
+    console.log(` 〈정렬과 사선 (Aligned / Skewed)〉 — ${DURATION.toFixed(1)}s (${TOTAL_FRAMES}f) 9대 정량 & 운동학 무결성 검증 (G1~G9)`);
     console.log('================================================================================================');
 
     // -------------------------------------------------------------------------
-    // G1: Deterministic Purity (`max_abs_diff === 0 LSB` across 12 timestamps + all `<img>` decoded)
+    // G1: Deterministic Purity (`max_abs_diff === 0 LSB` across 12 mapped timestamps + all `<img>` decoded)
     // -------------------------------------------------------------------------
-    const g1Times = [7.5, 15.6, 28.0, 45.2, 50.5, 68.5, 82.5, 94.5, 108.5, 133.0, 144.0, 182.0];
+    const g1InnerTimes = [7.5, 15.6, 28.0, 45.2, 50.5, 68.5, 82.5, 94.5, 108.5, 133.0, 144.0, 182.0];
+    const g1Times = g1InnerTimes.map(mapInnerToMaster);
     const forwardBufs = new Map();
     for (const t of g1Times) {
       forwardBufs.set(t, await captureRgbAt(page, t));
     }
 
-    const scrambledTimes = [144.0, 28.0, 182.0, 7.5, 108.5, 45.2, 133.0, 68.5, 15.6, 94.5, 50.5, 82.5];
+    const scrambledInner = [144.0, 28.0, 182.0, 7.5, 108.5, 45.2, 133.0, 68.5, 15.6, 94.5, 50.5, 82.5];
+    const scrambledTimes = scrambledInner.map(mapInnerToMaster);
     let g1MaxDiff = 0;
     const g1DiffNotes = [];
     for (const t of scrambledTimes) {
@@ -269,7 +456,7 @@ async function main() {
     });
 
     // -------------------------------------------------------------------------
-    // G2: 2D Settled Views Zero Collision + `press@8.8s` Formula Clearance + `sphere3D@144.0s` Sanctuary
+    // G2: 2D Settled Views Zero Collision + `press@M(8.8)` Formula Clearance + `sphere3D@M(144.0)` Sanctuary
     // -------------------------------------------------------------------------
     const g2Specs = [
       {
@@ -307,7 +494,7 @@ async function main() {
     const g2Details = [];
 
     for (const sp of g2Specs) {
-      await page.evaluate((sec) => window.renderAt(sec), sp.t);
+      await page.evaluate((sec) => window.renderAt(sec), mapInnerToMaster(sp.t));
       const res = await page.evaluate(
         ({ selector, minOp, barcodePad }) => {
           const nodes = Array.from(document.querySelectorAll(selector));
@@ -362,8 +549,8 @@ async function main() {
       }
     }
 
-    // Check `press@8.8s` formula clearance (`>= 12px`) & `clip-path: none`
-    await page.evaluate(() => window.renderAt(8.8));
+    // Check `press@M(8.8)` formula clearance (`>= 12px`) & `clip-path: none`
+    await page.evaluate((sec) => window.renderAt(sec), mapInnerToMaster(8.8));
     const press88Check = await page.evaluate(() => {
       const upCp = window.getComputedStyle(document.querySelector('.press-clip-upper')).clipPath;
       const loCp = window.getComputedStyle(document.querySelector('.press-clip-lower')).clipPath;
@@ -386,12 +573,12 @@ async function main() {
       };
     });
 
-    // Check `sphere3D` & `orbit2D ↔ sphere3D` transitions across 9 timestamps for central `.orbit-center-sanctuary` intrusion (`=== 0`)
+    // Check `sphere3D` & `orbit2D ↔ sphere3D` transitions across 9 mapped timestamps for central `.orbit-center-sanctuary` intrusion (`=== 0`)
     const sanctTimes = [129.5, 133.0, 138.8, 139.2, 140.0, 144.0, 147.8, 148.4, 149.0];
     let totalSanctIntrusions = 0;
     const sanctIntrusionSamples = [];
     for (const st of sanctTimes) {
-      await page.evaluate((sec) => window.renderAt(sec), st);
+      await page.evaluate((sec) => window.renderAt(sec), mapInnerToMaster(st));
       const sRes = await page.evaluate(() => {
         const sanct = document.querySelector('.orbit-center-sanctuary');
         const sanctOp = parseFloat(window.getComputedStyle(sanct).opacity || '0');
@@ -417,8 +604,8 @@ async function main() {
       }
     }
 
-    // Check 5 Pure-White Silence Canyons (`meaning2D@108.5s`: 6 Star Clusters separated by 5 `304px` Canyons, `0` `.frag` intrusions!)
-    await page.evaluate(() => window.renderAt(108.5));
+    // Check 5 Pure-White Silence Canyons (`meaning2D@M(108.5)`: 6 Star Clusters separated by 5 `304px` Canyons, `0` `.frag` intrusions!)
+    await page.evaluate((sec) => window.renderAt(sec), mapInnerToMaster(108.5));
     const canyonCheck = await page.evaluate(() => {
       const canyonCores = [
         [896, 1120],
@@ -460,7 +647,7 @@ async function main() {
     let total3DFgCollisions = 0;
     const fg3DNotes = [];
     for (const fsp of fg3DSpecs) {
-      await page.evaluate((sec) => window.renderAt(sec), fsp.t);
+      await page.evaluate((sec) => window.renderAt(sec), mapInnerToMaster(fsp.t));
       const cRes = await page.evaluate((minOp) => {
         const boxes = [];
         for (const el of document.querySelectorAll('.frag')) {
@@ -496,12 +683,12 @@ async function main() {
       }
     }
 
-    // Check Active `COS` Badge Sanctuary Zero-Collision (`65.8, 68.5, 71.2, 74.0s`, vs ALL `.frag` with `minOp = 0.05`!)
+    // Check Active `COS` Badge Sanctuary Zero-Collision (`65.8, 68.5, 71.2, 74.0s`, mapped via `M`)
     const cosWaveTimes = [65.8, 68.5, 71.2, 74.0];
     let totalCosBadgeCollisions = 0;
     const cosBadgeNotes = [];
     for (const ct of cosWaveTimes) {
-      await page.evaluate((sec) => window.renderAt(sec), ct);
+      await page.evaluate((sec) => window.renderAt(sec), mapInnerToMaster(ct));
       const bRes = await page.evaluate(() => {
         const stage = document.querySelector('.motion-stage');
         const raw = stage?.dataset.activeCosineBoxes || '';
@@ -557,7 +744,8 @@ async function main() {
     // -------------------------------------------------------------------------
     // G3: Pure-White Ground (`>= 78%`), `rgain=0.90` White-Point & Zero-Sticker Floating Text
     // -------------------------------------------------------------------------
-    const g3Times = [6.0, 15.6, 28.0, 50.5, 68.5, 82.5, 94.5, 108.5, 121.0, 133.0, 144.0, 154.0, 182.0];
+    const g3InnerTimes = [6.0, 15.6, 28.0, 50.5, 68.5, 82.5, 94.5, 108.5, 121.0, 133.0, 144.0, 154.0, 182.0];
+    const g3Times = g3InnerTimes.map(mapInnerToMaster);
     const whitePcts = [];
     const cachedRgb = new Map(forwardBufs);
     const getOrCapture = async (t) => {
@@ -577,31 +765,36 @@ async function main() {
     const rgainPage = await context.newPage();
     await rgainPage.goto(`${server.origin}/?raw=1&rgain=0.90`, { waitUntil: 'load', timeout: 60000 });
     await rgainPage.evaluate(() => window.motionReady);
-    const rgainMeanBuf = await captureRgbAt(rgainPage, 108.5);
+    const rgainMeanBuf = await captureRgbAt(rgainPage, mapInnerToMaster(108.5));
     const rgainPure255Pct = computeWhiteRatioPct(rgainMeanBuf, 255);
     const canyonOff = (216 * STAGE_W + 1004) * 3;
     const canyonRgb = [rgainMeanBuf[canyonOff], rgainMeanBuf[canyonOff + 1], rgainMeanBuf[canyonOff + 2]];
+
+    // Capture rgain=0.90 frames for G9 slate & colophon white-point check while rgainPage is open!
+    const rgainSlate1Buf = await captureRgbAt(rgainPage, 4.5);
+    const rgainColophonBuf = await captureRgbAt(rgainPage, COLOPHON_SPEC.stillT);
     await rgainPage.close();
 
     // Verify zero opaque rectangular white stickers on floating text across active moments
     const stickerCheck = await page.evaluate(() => {
-      const checkTimes = [28.0, 108.5, 133.0, 154.0, 160.5, 167.5];
+      const checkInnerTimes = [28.0, 108.5, 133.0, 154.0, 160.5, 167.5];
       const selectors =
         '.orbit-center-sanctuary, .awakened-sentence, .fault-shard, .gale-wind-banner, .periphery-num-tag, .station-meta-col, .frag:not(.is-img)';
       const bad = [];
-      for (const t of checkTimes) {
-        window.renderAt(t);
+      for (const ti of checkInnerTimes) {
+        const tm = window.mapInnerToMaster(ti);
+        window.renderAt(tm);
         for (const el of document.querySelectorAll(selectors)) {
           const cs = window.getComputedStyle(el);
           if (parseFloat(cs.opacity || '0') < 0.05) continue;
           const bg = cs.backgroundColor.replace(/\s+/g, '');
           const bs = cs.boxShadow;
           if (bg !== 'rgba(0,0,0,0)' && bg !== 'transparent') {
-            bad.push(`${el.className}@${t}s bg=${cs.backgroundColor}`);
+            bad.push(`${el.className}@${ti}s bg=${cs.backgroundColor}`);
             if (bad.length >= 6) return { count: bad.length, samples: bad };
           }
           if (bs !== 'none') {
-            bad.push(`${el.className}@${t}s shadow=${bs}`);
+            bad.push(`${el.className}@${ti}s shadow=${bs}`);
             if (bad.length >= 6) return { count: bad.length, samples: bad };
           }
         }
@@ -620,7 +813,7 @@ async function main() {
     });
 
     // -------------------------------------------------------------------------
-    // G4: Zero Chrome/HUD + `0.0s..199.5s` (`400` Timestamps) Simultaneous Plate Disjointness
+    // G4: Zero Chrome/HUD + `0.0s..251.5s` (`504` Timestamps) Simultaneous Plate Disjointness
     //     + `24/24` Unique Skewed Plates + `Act II.2` 3-Band Cosine Caliper Verification!
     // -------------------------------------------------------------------------
     const forbiddenStrings = [
@@ -638,124 +831,128 @@ async function main() {
       '0.0 s',
       '30.0 s',
     ];
+    const g4StepCount = Math.round(DURATION * 2); // 504 steps (`0.0s .. 251.5s`)
 
-    const g4Sweep = await page.evaluate((forbidden) => {
-      const stage = document.querySelector('.motion-stage') || document.body;
-      let uiViolations = 0;
-      const uiSamples = [];
-      let dupFrames = 0;
-      const dupSamples = [];
-      let pl04Hits = 0;
+    const g4Sweep = await page.evaluate(
+      ({ forbidden, stepCount }) => {
+        const stage = document.querySelector('.motion-stage') || document.body;
+        let uiViolations = 0;
+        const uiSamples = [];
+        let dupFrames = 0;
+        const dupSamples = [];
+        let pl04Hits = 0;
 
-      const allImgs = Array.from(stage.querySelectorAll('img'));
+        const allImgs = Array.from(stage.querySelectorAll('img'));
 
-      for (let step = 0; step < 400; step++) {
-        const t = step * 0.5;
-        window.renderAt(t);
+        for (let step = 0; step < stepCount; step++) {
+          const t = step * 0.5;
+          window.renderAt(t);
 
-        if (step % 25 === 0) {
-          const controls = stage.querySelectorAll('button, input, select, textarea').length;
-          const txt = stage.textContent || '';
-          const hits = forbidden.filter((f) => txt.includes(f));
-          if (controls + hits.length > 0) {
-            uiViolations += controls + hits.length;
-            if (uiSamples.length < 4) uiSamples.push(`t=${t}s:[${hits.join(',')}]`);
-          }
-        }
-
-        const fadeEl = stage.querySelector('.stage-fade');
-        const washOp = fadeEl ? parseFloat(fadeEl.style.opacity || '0') : 0;
-        if (washOp >= 0.995) continue;
-
-        const visiblePlates = [];
-
-        for (const img of allImgs) {
-          let effOp = 1.0 - washOp;
-          let cur = img;
-          while (cur && cur !== stage && cur instanceof HTMLElement) {
-            if (cur.style.display === 'none' || cur.style.visibility === 'hidden') {
-              effOp = 0;
-              break;
+          if (step % 25 === 0) {
+            const controls = stage.querySelectorAll('button, input, select, textarea').length;
+            const txt = stage.textContent || '';
+            const hits = forbidden.filter((f) => txt.includes(f));
+            if (controls + hits.length > 0) {
+              uiViolations += controls + hits.length;
+              if (uiSamples.length < 4) uiSamples.push(`t=${t}s:[${hits.join(',')}]`);
             }
-            const inlineOp = cur.style.opacity;
-            if (inlineOp !== '') {
-              effOp *= parseFloat(inlineOp);
-            }
-            if (effOp < 0.05) break;
-            cur = cur.parentElement;
           }
-          if (effOp < 0.05) continue;
-          const r = img.getBoundingClientRect();
-          if (r.width <= 1 || r.height <= 1 || r.right <= 0 || r.left >= 6480 || r.bottom <= 0 || r.top >= 432) {
-            continue;
-          }
-          const pid = img.dataset.plate || ((img.getAttribute('src') || '').match(/plate-\d+/)?.[0] ?? '');
-          if (pid) visiblePlates.push(pid);
-        }
 
-        const canvasStr = stage.dataset.activeCanvasPlates || '';
-        if (canvasStr) {
-          for (const pid of canvasStr.split(',')) {
+          const fadeEl = stage.querySelector('.stage-fade');
+          const washOp = fadeEl ? parseFloat(fadeEl.style.opacity || '0') : 0;
+          if (washOp >= 0.995) continue;
+
+          const visiblePlates = [];
+
+          for (const img of allImgs) {
+            let effOp = 1.0 - washOp;
+            let cur = img;
+            while (cur && cur !== stage && cur instanceof HTMLElement) {
+              if (cur.style.display === 'none' || cur.style.visibility === 'hidden') {
+                effOp = 0;
+                break;
+              }
+              const inlineOp = cur.style.opacity;
+              if (inlineOp !== '') {
+                effOp *= parseFloat(inlineOp);
+              }
+              if (effOp < 0.05) break;
+              cur = cur.parentElement;
+            }
+            if (effOp < 0.05) continue;
+            const r = img.getBoundingClientRect();
+            if (r.width <= 1 || r.height <= 1 || r.right <= 0 || r.left >= 6480 || r.bottom <= 0 || r.top >= 432) {
+              continue;
+            }
+            const pid = img.dataset.plate || ((img.getAttribute('src') || '').match(/plate-\d+/)?.[0] ?? '');
             if (pid) visiblePlates.push(pid);
           }
-        }
 
-        if (visiblePlates.includes('plate-04')) pl04Hits++;
-        const seen = new Set();
-        const dupsHere = [];
-        for (const p of visiblePlates) {
-          if (seen.has(p)) dupsHere.push(p);
-          seen.add(p);
-        }
-        if (dupsHere.length > 0) {
-          dupFrames++;
-          if (dupSamples.length < 6) {
-            dupSamples.push(`t=${t.toFixed(1)}s:[${Array.from(new Set(dupsHere)).join(',')}]`);
+          const canvasStr = stage.dataset.activeCanvasPlates || '';
+          if (canvasStr) {
+            for (const pid of canvasStr.split(',')) {
+              if (pid) visiblePlates.push(pid);
+            }
+          }
+
+          if (visiblePlates.includes('plate-04')) pl04Hits++;
+          const seen = new Set();
+          const dupsHere = [];
+          for (const p of visiblePlates) {
+            if (seen.has(p)) dupsHere.push(p);
+            seen.add(p);
+          }
+          if (dupsHere.length > 0) {
+            dupFrames++;
+            if (dupSamples.length < 6) {
+              dupSamples.push(`t=${t.toFixed(1)}s:[${Array.from(new Set(dupsHere)).join(',')}]`);
+            }
           }
         }
-      }
 
-      // Audit 24 Skewed cards (`Gen1` 12 + `Gen2` 12 = `24/24` unique) + `0` Aligned reuse
-      const cards = Array.from(stage.querySelectorAll('.monolith-card'));
-      const g1Aligned = [];
-      const g2Aligned = [];
-      const g1Skewed = [];
-      const g2Skewed = [];
-      for (const c of cards) {
-        const gen = c.dataset.gen;
-        const grp = c.dataset.group;
-        const pid = c.dataset.plate || '';
-        if (gen === '1' && grp === 'aligned') g1Aligned.push(pid);
-        if (gen === '2' && grp === 'aligned') g2Aligned.push(pid);
-        if (gen === '1' && grp === 'skewed') g1Skewed.push(pid);
-        if (gen === '2' && grp === 'skewed') g2Skewed.push(pid);
-      }
-      const all24SkewedUnique = new Set([...g1Skewed, ...g2Skewed]).size;
-      const g1AlignedUnique = new Set(g1Aligned).size;
-      const g2AlignedUnique = new Set(g2Aligned).size;
+        // Audit 24 Skewed cards (`Gen1` 12 + `Gen2` 12 = `24/24` unique) + `0` Aligned reuse
+        const cards = Array.from(stage.querySelectorAll('.monolith-card'));
+        const g1Aligned = [];
+        const g2Aligned = [];
+        const g1Skewed = [];
+        const g2Skewed = [];
+        for (const c of cards) {
+          const gen = c.dataset.gen;
+          const grp = c.dataset.group;
+          const pid = c.dataset.plate || '';
+          if (gen === '1' && grp === 'aligned') g1Aligned.push(pid);
+          if (gen === '2' && grp === 'aligned') g2Aligned.push(pid);
+          if (gen === '1' && grp === 'skewed') g1Skewed.push(pid);
+          if (gen === '2' && grp === 'skewed') g2Skewed.push(pid);
+        }
+        const all24SkewedUnique = new Set([...g1Skewed, ...g2Skewed]).size;
+        const g1AlignedUnique = new Set(g1Aligned).size;
+        const g2AlignedUnique = new Set(g2Aligned).size;
 
-      // Check cosine caliper bands across all 4 waves
-      const waveTestTimes = [65.8, 68.5, 71.2, 74.0];
-      const waveBands = waveTestTimes.map((wt) => {
-        window.renderAt(wt);
-        return stage.dataset.activeCosineBands || '';
-      });
+        // Check cosine caliper bands across all 4 waves (mapped inner -> master)
+        const waveTestTimes = [65.8, 68.5, 71.2, 74.0];
+        const waveBands = waveTestTimes.map((wt) => {
+          window.renderAt(window.mapInnerToMaster(wt));
+          return stage.dataset.activeCosineBands || '';
+        });
 
-      return {
-        uiViolations,
-        uiSamples,
-        dupFrames,
-        dupSamples,
-        pl04Hits,
-        all24SkewedUnique,
-        g1AlignedUnique,
-        g2AlignedUnique,
-        waveBands,
-      };
-    }, forbiddenStrings);
+        return {
+          uiViolations,
+          uiSamples,
+          dupFrames,
+          dupSamples,
+          pl04Hits,
+          all24SkewedUnique,
+          g1AlignedUnique,
+          g2AlignedUnique,
+          waveBands,
+        };
+      },
+      { forbidden: forbiddenStrings, stepCount: g4StepCount },
+    );
 
-    const cosRgb68 = await getOrCapture(68.5);
-    const cosRgb65 = await getOrCapture(65.8);
+    const cosRgb68 = await getOrCapture(mapInnerToMaster(68.5));
+    const cosRgb65 = await getOrCapture(mapInnerToMaster(65.8));
     const bands68 = countCrimsonByVerticalBands(cosRgb68);
     const bands65 = countCrimsonByVerticalBands(cosRgb65);
     const cosineThreeBandPixelsOk =
@@ -778,15 +975,17 @@ async function main() {
     }
 
     gates.push({
-      id: 'G4 (400시점 무중복·3대역스캔)',
+      id: `G4 (${g4StepCount}시점 무중복·3대역스캔)`,
       passed: g4Pass,
-      detail: `HUD=0 · 400시점 동시중복=${g4Sweep.dupFrames}건 · Skewed고유=${g4Sweep.all24SkewedUnique}/24 · 코사인3대역 픽셀(상${bands68.upper}/중${bands68.mid}/하${bands68.lower})`,
+      detail: `HUD=0 · ${g4StepCount}시점 동시중복=${g4Sweep.dupFrames}건 · Skewed고유=${g4Sweep.all24SkewedUnique}/24 · 코사인3대역 픽셀(상${bands68.upper}/중${bands68.mid}/하${bands68.lower})`,
     });
 
     // -------------------------------------------------------------------------
-    // G5: `200.0s` 13-Timestamp 3-Zone Active (`|corr| < 0.85`) + Symmetric Pure-White (`0.00s, 0.35s, 199.20s` === `100.00%`) + Loop `0 LSB`
+    // G5: `252.0s` 13-Timestamp 3-Zone Active (`|corr| < 0.85`)
+    //     + Symmetric Pure-White (`0.00s, 0.35s, 251.20s, 251.967s` === `100.00%`) + Loop `0 LSB`
     // -------------------------------------------------------------------------
-    const g5Times = [1.65, 7.5, 15.6, 28.0, 45.8, 50.5, 68.5, 82.5, 94.5, 108.5, 121.0, 144.0, 182.0];
+    const g5InnerTimes = [1.65, 7.5, 15.6, 28.0, 45.8, 50.5, 68.5, 82.5, 94.5, 108.5, 121.0, 144.0, 182.0];
+    const g5Times = g5InnerTimes.map(mapInnerToMaster);
     let g5AllActive = true;
     let g5MaxCorr = 0;
     const g5FailNotes = [];
@@ -805,11 +1004,12 @@ async function main() {
 
     const loopStartBuf = await getOrCapture(0.0);
     const start035Buf = await getOrCapture(0.35);
-    const end1992Buf = await getOrCapture(199.20);
-    const loopEndBuf = await getOrCapture(199.967);
+    const endTailBuf = await getOrCapture(254.25);
+    const loopEndBuf = await getOrCapture(255.967);
     const white000Pct = computeWhiteRatioPct(loopStartBuf, 255);
     const white035Pct = computeWhiteRatioPct(start035Buf, 255);
-    const white1992Pct = computeWhiteRatioPct(end1992Buf, 255);
+    const whiteTailPct = computeWhiteRatioPct(endTailBuf, 255);
+    const whiteEndPct = computeWhiteRatioPct(loopEndBuf, 255);
     const loopMaxDiff = maxAbsDiffBuffers(loopStartBuf, loopEndBuf);
 
     const g5Pass =
@@ -817,7 +1017,8 @@ async function main() {
       g5MaxCorr < 0.85 &&
       white000Pct === 100 &&
       white035Pct === 100 &&
-      white1992Pct === 100 &&
+      whiteTailPct === 100 &&
+      whiteEndPct === 100 &&
       loopMaxDiff === 0;
     gates.push({
       id: 'G5 (30m 전폭 & 양단 순백 루프)',
@@ -825,38 +1026,40 @@ async function main() {
       detail:
         g5FailNotes.length > 0
           ? g5FailNotes.join(' | ')
-          : `13시점 3권역 활성 · |corr|=${g5MaxCorr.toFixed(3)} · 순백(0s=${white000Pct.toFixed(2)}%/0.35s=${white035Pct.toFixed(2)}%/199.2s=${white1992Pct.toFixed(2)}%) · 루프=${loopMaxDiff} LSB`,
+          : `13시점 3권역 활성 · |corr|=${g5MaxCorr.toFixed(3)} · 순백(0s=${white000Pct.toFixed(2)}%/0.35s=${white035Pct.toFixed(2)}%/254.25s=${whiteTailPct.toFixed(2)}%/255.967s=${whiteEndPct.toFixed(2)}%) · 루프=${loopMaxDiff} LSB`,
     });
 
     // -------------------------------------------------------------------------
-    // G6: `200.0s` 16-Interval Zero-Freeze + Left (`X<1650`) & Right (`X>5900`) Archipelago Guard
+    // G6: `252.0s` 16-Interval Zero-Freeze + Left (`X<1650`) & Right (`X>5900`) Archipelago Guard
     // -------------------------------------------------------------------------
-    const g6Times = [6, 14, 24, 34, 44, 54, 67, 81, 93, 107, 120, 143, 154, 166, 177, 187];
+    const g6InnerTimes = [6, 14, 24, 34, 44, 54, 67, 81, 93, 107, 120, 143, 154, 166, 177, 187];
     const partialGuardTimes = new Set([24, 34, 177, 187]);
     let g6MinChanged = Infinity;
     let g6MinLeft = Infinity;
     let g6MinRight = Infinity;
     const g6FailNotes = [];
 
-    for (const t of g6Times) {
-      const bufA = await getOrCapture(t);
-      const bufB = await getOrCapture(t + 1.0);
+    for (const ti of g6InnerTimes) {
+      const tA = mapInnerToMaster(ti);
+      const tB = mapInnerToMaster(ti + 1.0);
+      const bufA = await getOrCapture(tA);
+      const bufB = await getOrCapture(tB);
       const changed = countChangedPixels(bufA, bufB, 6, 0, STAGE_W);
       if (changed < g6MinChanged) g6MinChanged = changed;
       if (changed < 5000) {
-        g6FailNotes.push(`${t}->${t + 1}s 전체:${changed}px`);
+        g6FailNotes.push(`${ti}->${ti + 1}s 전체:${changed}px`);
       }
 
-      if (partialGuardTimes.has(t)) {
+      if (partialGuardTimes.has(ti)) {
         const leftChanged = countChangedPixels(bufA, bufB, 6, 0, 1650);
         const rightChanged = countChangedPixels(bufA, bufB, 6, 5900, STAGE_W);
         if (leftChanged < g6MinLeft) g6MinLeft = leftChanged;
         if (rightChanged < g6MinRight) g6MinRight = rightChanged;
         if (leftChanged < 2000) {
-          g6FailNotes.push(`${t}->${t + 1}s 좌권역:${leftChanged}px(<2000)`);
+          g6FailNotes.push(`${ti}->${ti + 1}s 좌권역:${leftChanged}px(<2000)`);
         }
         if (rightChanged < 1500) {
-          g6FailNotes.push(`${t}->${t + 1}s 우권역:${rightChanged}px(<1500)`);
+          g6FailNotes.push(`${ti}->${ti + 1}s 우권역:${rightChanged}px(<1500)`);
         }
       }
     }
@@ -873,7 +1076,7 @@ async function main() {
     // -------------------------------------------------------------------------
     // G7: Physical Bezel Vertical Safety Envelope (`rect.top >= 20`, `rect.bottom <= 410`)
     // -------------------------------------------------------------------------
-    const g7Times = [7.5, 8.8, 15.6, 24.0, 34.0, 45.5, 50.5, 56.5, 68.5, 82.5, 94.5, 108.5, 133.0, 144.0, 160.5, 182.0];
+    const g7InnerTimes = [7.5, 8.8, 15.6, 24.0, 34.0, 45.5, 50.5, 56.5, 68.5, 82.5, 94.5, 108.5, 133.0, 144.0, 160.5, 182.0];
     const g7Selector =
       '.press-hero-query, .press-memory-line, .press-formula-stamp, .datum-query-anchor, .prism-gate-label, .monolith-card, .station-beacon, .spread-hero-slot, .frag, .orbit-center-sanctuary, .periphery-num-tag, .awakened-sentence, .fault-shard, .gale-wind-banner';
     let g7TotalViolations = 0;
@@ -881,8 +1084,8 @@ async function main() {
     let g7MaxBottom = -Infinity;
     const g7FailSamples = [];
 
-    for (const t of g7Times) {
-      await page.evaluate((sec) => window.renderAt(sec), t);
+    for (const ti of g7InnerTimes) {
+      await page.evaluate((sec) => window.renderAt(sec), mapInnerToMaster(ti));
       const bRes = await page.evaluate((selector) => {
         const nodes = Array.from(document.querySelectorAll(selector));
         const violations = [];
@@ -921,7 +1124,7 @@ async function main() {
       if (bRes.maxB > g7MaxBottom) g7MaxBottom = bRes.maxB;
       if (bRes.violations.length > 0) {
         g7TotalViolations += bRes.violations.length;
-        g7FailSamples.push(`t=${t}s: ${bRes.violations.slice(0, 3).join(', ')}`);
+        g7FailSamples.push(`t=${ti}s: ${bRes.violations.slice(0, 3).join(', ')}`);
       }
     }
 
@@ -935,12 +1138,11 @@ async function main() {
     });
 
     // -------------------------------------------------------------------------
-    // G8: 6,000-Frame Kinematic Continuity + Cold `.woff2` (`150ms`) History Race + Studio `60fps`
+    // G8: 7,560-Frame Kinematic Continuity + Cold `.woff2` (`150ms`) History Race + Studio `60fps`
     // -------------------------------------------------------------------------
-    console.log(' [G8] 6,000프레임(0..5999) 전수 운동학 연속성 스캔 및 콜드 웹폰트·60fps 계측 중...');
+    console.log(` [G8] ${TOTAL_FRAMES.toLocaleString('en-US')}프레임(0..${TOTAL_FRAMES - 1}) 전수 운동학 연속성 스캔 및 콜드 웹폰트·60fps 계측 중...`);
 
-    const kinematicScan = await page.evaluate(() => {
-      const totalFrames = 6000;
+    const kinematicScan = await page.evaluate((totalFrames) => {
       const dt = 1 / 30;
       const fragEls = Array.from(document.querySelectorAll('.frag'));
       const cardEls = Array.from(document.querySelectorAll('.monolith-card'));
@@ -975,11 +1177,19 @@ async function main() {
       let maxFocusStep = 0;
       const sampleErrors = [];
 
+      const M = window.mapInnerToMaster;
+      const g1CardStart = M(18.4);
+      const g1Slate3Start = 59.6;
+      const g1Slate3End = 67.6;
+      const g1CardEnd = M(44.1);
+      const g2CardStart = M(171.4);
+      const g2CardEnd = M(199.5);
+
+      const fadeEl = document.querySelector('.stage-fade');
       const focusFn = window.getFocusX || (() => 3240);
       let prevFocus = focusFn(0);
 
       const parseTranslate = (tr) => {
-        // Matches `translate3d(Xpx, Ypx, 0...)`
         if (!tr || tr.startsWith('translate3d(-9999')) return null;
         const p0 = tr.indexOf('(');
         if (p0 < 0) return null;
@@ -1002,10 +1212,21 @@ async function main() {
         }
         prevFocus = curFocus;
 
-        // 1) `.frag` kinematic continuity
+        const curWashOp = fadeEl ? parseFloat(fadeEl.style.opacity || '0') : 0;
+        const stageVis = Math.max(0, 1 - curWashOp);
+        if (curWashOp >= 0.999) {
+          // Stage world is 100% masked by pure-white curtain (`0%` visible): reset `.frag` & card history
+          // so hidden `pauseAt -> resumeAt` jumps on `slate-4`/`slate-5` never report phantom jumps.
+          prev1Op.fill(0);
+          prev2Op.fill(0);
+          prevCardOp.fill(0);
+          continue;
+        }
+
+        // 1) `.frag` kinematic continuity (effective screen opacity = `fragOp * (1 - fadeWash)`)
         for (let i = 0; i < nF; i++) {
           const el = fragEls[i];
-          const op = parseFloat(el.style.opacity || '0');
+          const op = parseFloat(el.style.opacity || '0') * stageVis;
           let x = prev1X[i];
           let y = prev1Y[i];
           if (op > 0.004) {
@@ -1050,8 +1271,11 @@ async function main() {
           prev1Op[i] = op;
         }
 
-        // 2) `.monolith-card` overlapping z-index pop check
-        const cardsActive = (t >= 18.4 && t <= 44.1) || (t >= 171.4 && t <= 199.5);
+        // 2) `.monolith-card` overlapping z-index pop check (mapped across 252s)
+        const cardsActive =
+          (t >= g1CardStart && t < g1Slate3Start) ||
+          (t >= g1Slate3End && t <= g1CardEnd) ||
+          (t >= g2CardStart && t <= g2CardEnd);
         if (cardsActive) {
           const visIdx = [];
           for (let c = 0; c < nC; c++) {
@@ -1108,7 +1332,7 @@ async function main() {
         }
       }
 
-      // Check loop wrap step `f = 5999 -> f = 0`
+      // Check loop wrap step `f = 7559 -> f = 0`
       const wrapStep = Math.abs(focusFn(0) - prevFocus);
       if (wrapStep > maxFocusStep) maxFocusStep = wrapStep;
 
@@ -1118,9 +1342,10 @@ async function main() {
         maxFragDeltaOp,
         cardZFlips,
         maxFocusStep,
+        wrapStep,
         sampleErrors,
       };
-    });
+    }, TOTAL_FRAMES);
 
     // G8.2: Cold Network (`.woff2` delayed `150ms`) Studio History Rewind & `60fps` Benchmark
     const studioCtx = await browser.newContext({
@@ -1139,26 +1364,27 @@ async function main() {
     await studioPage.evaluate(() => window.motionReady);
 
     const studioBench = await studioPage.evaluate(async () => {
+      const M = window.mapInnerToMaster;
       // 1) Measure 1-cycle rewind continuity on `.detail-pan-layer` `history` belt after `150ms` cold webfont load
-      window.renderAt(20.0);
+      window.renderAt(M(20.0));
       const belt = document.querySelector('#detail-pan-layer ol.history-list[data-belt="gen1"]');
       const h0 = belt.querySelector('li.history-head[data-copy="0"]');
       const h1 = belt.querySelector('li.history-head[data-copy="1"]');
       const h2 = belt.querySelector('li.history-head[data-copy="2"]');
       const cyclePx = h1.offsetTop - h0.offsetTop;
 
-      // Exact wrap timestamp in `[22s, 40s]` where `(t * 44.0) % cyclePx` wraps `cyclePx -> 0`
+      // Exact wrap timestamp in inner `[22s, 40s]` where `(tInner * 44.0) % cyclePx` wraps `cyclePx -> 0`
       const kWrap = Math.ceil((22.0 * 44.0) / cyclePx);
-      const tWrap = (kWrap * cyclePx) / 44.0;
+      const tWrapInner = (kWrap * cyclePx) / 44.0;
       const dt = 1 / 30;
 
-      window.renderAt(tWrap - 0.5 * dt);
+      window.renderAt(M(tWrapInner - 0.5 * dt));
       const yBefore = h2.getBoundingClientRect().top;
 
-      window.renderAt(tWrap + 0.5 * dt);
+      window.renderAt(M(tWrapInner + 0.5 * dt));
       const yAfter = h1.getBoundingClientRect().top;
 
-      window.renderAt(tWrap + 1.5 * dt);
+      window.renderAt(M(tWrapInner + 1.5 * dt));
       const yNext = h1.getBoundingClientRect().top;
 
       const wrapStepPx = Math.abs(yAfter - yBefore);
@@ -1166,9 +1392,10 @@ async function main() {
       const seamErrorPx = Math.abs((yAfter - yBefore) - (yNext - yAfter));
 
       // 2) Studio `1440×960` 30-frame render benchmark in `Act III.2 Helix3D` & `Act III.6 Sphere3D`
-      const measureSpanMs = async (startSec) => {
+      const measureSpanMs = async (startInnerSec) => {
+        const startMasterSec = M(startInnerSec);
         for (let w = 0; w < 3; w++) {
-          window.renderAt(startSec + w * dt);
+          window.renderAt(startMasterSec + w * dt);
           document.body.getBoundingClientRect();
         }
         await new Promise((r) => requestAnimationFrame(() => r()));
@@ -1176,8 +1403,7 @@ async function main() {
         let totalMs = 0;
         for (let f = 0; f < 30; f++) {
           const t0 = performance.now();
-          window.renderAt(startSec + f * dt);
-          // Force synchronous style + layout commit across both overview & detail stages
+          window.renderAt(startMasterSec + f * dt);
           document.getElementById('overview-frame').getBoundingClientRect();
           document.getElementById('detail-viewport').getBoundingClientRect();
           totalMs += performance.now() - t0;
@@ -1190,7 +1416,7 @@ async function main() {
 
       return {
         cyclePx,
-        tWrap,
+        tWrapInner,
         wrapStepPx,
         normalStepPx,
         seamErrorPx,
@@ -1218,9 +1444,438 @@ async function main() {
     if (!g8StudioOk) console.error('  [G8 스튜디오/폰트 결함]:', { delayedFontCount, studioBench });
 
     gates.push({
-      id: 'G8 (6000f 운동학·콜드폰트·60fps)',
+      id: `G8 (${TOTAL_FRAMES}f 운동학·콜드폰트·60fps)`,
       passed: g8KinematicOk && g8StudioOk,
-      detail: `진동=${kinematicScan.chatterReversals} · max|Δop|=${kinematicScan.maxFragDeltaOp.toFixed(3)} · 카드팝업=${kinematicScan.cardZFlips} · focusStep=${kinematicScan.maxFocusStep.toFixed(2)}px/f · 콜드폰트되감기=${studioBench.wrapStepPx.toFixed(2)}px(오차 ${studioBench.seamErrorPx.toFixed(3)}px) · 스튜디오=${studioBench.helixAvgMs.toFixed(2)}/${studioBench.sphereAvgMs.toFixed(2)}ms`,
+      detail: `진동=${kinematicScan.chatterReversals} · max|Δop|=${kinematicScan.maxFragDeltaOp.toFixed(3)} · 카드팝업=${kinematicScan.cardZFlips} · focusStep=${kinematicScan.maxFocusStep.toFixed(2)}px/f(루프 ${kinematicScan.wrapStep.toFixed(2)}px/f) · 콜드폰트되감기=${studioBench.wrapStepPx.toFixed(2)}px(오차 ${studioBench.seamErrorPx.toFixed(3)}px) · 스튜디오=${studioBench.helixAvgMs.toFixed(2)}/${studioBench.sphereAvgMs.toFixed(2)}ms`,
+    });
+
+    // -------------------------------------------------------------------------
+    // G9: 6-Stanza Poetic Essay Slates & Fine-Press Title Colophon (9 Sub-Checks)
+    // -------------------------------------------------------------------------
+    console.log(' [G9] 6연 철학시 슬레이트 & 권말 콜로폰 무결성(병렬워커 0LSB·동적등간격·정축포함) 검증 중...');
+
+    // 9.1 Webfont glyph completeness (offline .woff2 cmap + fvar wght + browser document.fonts.check)
+    const offlineCmap = verifyOfflineFontCmaps();
+    const browserFontCheck = await page.evaluate(
+      ({ koText, monoText }) => {
+        const c1 = document.fonts.check('640 52px "Noto Serif KR"', koText);
+        const c2 = document.fonts.check('680 70px "Noto Serif KR"', '정렬과 사선');
+        const c3 = document.fonts.check('550 22px "JetBrains Mono"', monoText);
+        const c4 = document.fonts.check('600 24px "JetBrains Mono"', '2026');
+        return { ok: c1 && c2 && c3 && c4, c1, c2, c3, c4 };
+      },
+      {
+        koText: SLATES_SPEC.flatMap((s) => s.clauses).join(''),
+        monoText: COLOPHON_SPEC.titleEn,
+      },
+    );
+    const g9FontOk = offlineCmap.ok && browserFontCheck.ok;
+
+    // 9.2 Zero Underlay Bleed (`100.00% RGB(255,255,255)` / `0 LSB` when `.essay-slate-layer` hidden)
+    const g9BleedFailures = [];
+    let g9MinMaskedWhite255 = 100;
+    for (const sl of SLATES_SPEC) {
+      const tHold = sl.mStart + 4.0;
+      await page.evaluate((sec) => {
+        window.renderAt(sec);
+      }, tHold);
+      const fadeOp = await page.evaluate(() => {
+        const el = document.querySelector('.stage-fade');
+        return parseFloat(window.getComputedStyle(el).opacity || '0');
+      });
+      await page.evaluate(() => {
+        const layer = document.querySelector('.essay-slate-layer');
+        if (layer) layer.style.display = 'none';
+      });
+      const pngMasked = await page.screenshot({ type: 'png', timeout: 0 });
+      await page.evaluate(() => {
+        const layer = document.querySelector('.essay-slate-layer');
+        if (layer) layer.style.display = '';
+      });
+      const rgbMasked = await decodePngToRgb24(pngMasked);
+      const pure255Pct = computeWhiteRatioPct(rgbMasked, 255);
+      if (pure255Pct < g9MinMaskedWhite255) g9MinMaskedWhite255 = pure255Pct;
+      if (fadeOp < 0.9999 || pure255Pct !== 100) {
+        g9BleedFailures.push(`${sl.id}@${tHold}s(fade=${fadeOp.toFixed(4)},white255=${pure255Pct.toFixed(4)}%)`);
+      }
+    }
+    const g9ZeroBleedOk = g9BleedFailures.length === 0;
+
+    // 9.3 3-Zone Active & Non-Duplicated (`>= 800px` & `|corr| < 0.25` for 6 stanzas + Colophon 3-zone render at `251.0s`)
+    let g9MinZoneInk = Infinity;
+    let g9MaxCorr = 0;
+    const g9ZoneFailures = [];
+    const slateHoldRgb = new Map();
+    for (const sl of SLATES_SPEC) {
+      const tHold = sl.mStart + 4.0;
+      const rgb = await captureRgbAt(page, tHold);
+      slateHoldRgb.set(sl.id, rgb);
+      const z = analyzeThreeZones(rgb);
+      const minInkHere = Math.min(z.ink[0], z.ink[1], z.ink[2]);
+      const maxCorrHere = Math.max(Math.abs(z.corr01), Math.abs(z.corr12));
+      if (minInkHere < g9MinZoneInk) g9MinZoneInk = minInkHere;
+      if (maxCorrHere > g9MaxCorr) g9MaxCorr = maxCorrHere;
+      if (minInkHere < 800 || maxCorrHere >= 0.25) {
+        g9ZoneFailures.push(`${sl.id}:ink=[${z.ink.join(',')}],corr=(${z.corr01.toFixed(3)},${z.corr12.toFixed(3)})`);
+      }
+    }
+    const colophonRgbStill = await captureRgbAt(page, COLOPHON_SPEC.stillT);
+    const colZ = analyzeThreeZones(colophonRgbStill);
+    const colDomWings = await page.evaluate(() => {
+      const els = [
+        document.querySelector('.colophon-wing.is-left'),
+        document.querySelector('.colophon-center'),
+        document.querySelector('.colophon-wing.is-right'),
+      ];
+      return els.map((el) => {
+        if (!el) return null;
+        const cs = window.getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        return {
+          op: parseFloat(cs.opacity || '0'),
+          vis: cs.visibility,
+          cx: (r.left + r.right) * 0.5,
+          w: r.width,
+          h: r.height,
+        };
+      });
+    });
+    const colZonesOk =
+      colZ.ink[0] >= 200 &&
+      colZ.ink[1] >= 2500 &&
+      colZ.ink[2] >= 350 &&
+      colDomWings.every((w) => w && w.op >= 0.999 && w.vis === 'visible' && w.w > 80 && w.h > 20) &&
+      colDomWings[0].cx < 2160 &&
+      colDomWings[1].cx >= 2160 &&
+      colDomWings[1].cx < 4320 &&
+      colDomWings[2].cx >= 4320;
+    if (!colZonesOk) {
+      g9ZoneFailures.push(`colophon@${COLOPHON_SPEC.stillT}s:ink=[${colZ.ink.join(',')}]`);
+    }
+    const g9ThreeZoneOk = g9ZoneFailures.length === 0;
+
+    // 9.4 Rock-Still Hold (`1.0s` interval `=== 0 px / 0 LSB` across all 6 stanzas + Colophon)
+    let g9RockMaxDiff = 0;
+    let g9RockChangedPx = 0;
+    const g9RockFailures = [];
+    for (const sl of SLATES_SPEC) {
+      const bufA = await captureRgbAt(page, sl.mStart + 3.2);
+      const bufB = await captureRgbAt(page, sl.mStart + 4.2);
+      const maxD = maxAbsDiffBuffers(bufA, bufB);
+      const chPx = countChangedPixels(bufA, bufB, 1, 0, STAGE_W);
+      if (maxD > g9RockMaxDiff) g9RockMaxDiff = maxD;
+      g9RockChangedPx += chPx;
+      if (maxD !== 0 || chPx !== 0) {
+        g9RockFailures.push(`${sl.id}(${maxD}LSB/${chPx}px)`);
+      }
+    }
+    const colBufA = await captureRgbAt(page, COLOPHON_SPEC.holdA);
+    const colBufB = await captureRgbAt(page, COLOPHON_SPEC.holdB);
+    const colMaxD = maxAbsDiffBuffers(colBufA, colBufB);
+    const colChPx = countChangedPixels(colBufA, colBufB, 1, 0, STAGE_W);
+    if (colMaxD > g9RockMaxDiff) g9RockMaxDiff = colMaxD;
+    g9RockChangedPx += colChPx;
+    if (colMaxD !== 0 || colChPx !== 0) {
+      g9RockFailures.push(`colophon(${colMaxD}LSB/${colChPx}px)`);
+    }
+    const g9RockStillOk = g9RockFailures.length === 0;
+
+    // 9.5 & 9.6 Single-Line, Dynamic Equal Gaps (`|Gap_12 - Gap_23| <= 2.0px`), Safe Envelope (`Y ∈ [64, 368]`, `X ∈ [240, 6240]`),
+    //           Colophon `/` Center Axis (`|cx - 3240| <= 2.0px`), Zero AABB Collisions, Pure `#000000`, `transform: none`
+    const g9LayoutAndStyle = await page.evaluate(
+      ({ slates, colSpec }) => {
+        const envelopeViolations = [];
+        const lineHeightViolations = [];
+        const collisionViolations = [];
+        const styleViolations = [];
+        const verbatimViolations = [];
+        const gapViolations = [];
+        let maxClauseH = 0;
+        let maxGapDelta = 0;
+        let minTop = Infinity;
+        let maxBottom = -Infinity;
+        let minLeft = Infinity;
+        let maxRight = -Infinity;
+        let clausesChecked = 0;
+
+        const checkBoxes = (label, boxes) => {
+          for (const b of boxes) {
+            if (b.top < minTop) minTop = b.top;
+            if (b.bottom > maxBottom) maxBottom = b.bottom;
+            if (b.left < minLeft) minLeft = b.left;
+            if (b.right > maxRight) maxRight = b.right;
+            if (b.top < 64 || b.bottom > 368 || b.left < 240 || b.right > 6240) {
+              envelopeViolations.push(
+                `${label}:${b.name}[X:${b.left.toFixed(1)}..${b.right.toFixed(1)},Y:${b.top.toFixed(1)}..${b.bottom.toFixed(1)}]`,
+              );
+            }
+          }
+          for (let i = 0; i < boxes.length; i++) {
+            for (let j = i + 1; j < boxes.length; j++) {
+              const a = boxes[i];
+              const b = boxes[j];
+              const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+              const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+              if (ox > 0.5 && oy > 0.5) {
+                collisionViolations.push(`${label}:${a.name}<->${b.name}`);
+              }
+            }
+          }
+        };
+
+        const checkCleanStyle = (label, el, checkCarbonInk, checkTransformNone = false) => {
+          const cs = window.getComputedStyle(el);
+          const bg = cs.backgroundColor.replace(/\s+/g, '');
+          if (bg !== 'rgba(0,0,0,0)' && bg !== 'transparent') {
+            styleViolations.push(`${label}:bg=${cs.backgroundColor}`);
+          }
+          if (cs.boxShadow !== 'none') {
+            styleViolations.push(`${label}:shadow=${cs.boxShadow}`);
+          }
+          if (cs.filter !== 'none') {
+            styleViolations.push(`${label}:filter=${cs.filter}`);
+          }
+          if (checkCarbonInk && cs.color.replace(/\s+/g, '') !== 'rgb(0,0,0)') {
+            styleViolations.push(`${label}:color=${cs.color}`);
+          }
+          if (checkTransformNone && cs.transform !== 'none') {
+            styleViolations.push(`${label}:transform=${cs.transform}`);
+          }
+        };
+
+        for (let sIdx = 0; sIdx < slates.length; sIdx++) {
+          const sl = slates[sIdx];
+          window.renderAt(sl.mStart + 4.0);
+          const visibleWraps = Array.from(document.querySelectorAll('.slate-clause-wrap')).filter((el) => {
+            const cs = window.getComputedStyle(el);
+            const pCs = window.getComputedStyle(el.parentElement);
+            return cs.visibility !== 'hidden' && pCs.visibility !== 'hidden' && parseFloat(cs.opacity || '0') > 0.5;
+          });
+          if (visibleWraps.length !== 3) {
+            verbatimViolations.push(`${sl.id}:visibleWraps=${visibleWraps.length}`);
+          }
+          const boxes = [];
+          for (let c = 0; c < visibleWraps.length; c++) {
+            const wrap = visibleWraps[c];
+            const txtEl = wrap.querySelector('.slate-clause-text');
+            const actualText = (txtEl?.textContent || '').trim();
+            if (actualText !== sl.clauses[c]) {
+              verbatimViolations.push(`${sl.id}#${c}:"${actualText}"!="${sl.clauses[c]}"`);
+            }
+            const wr = wrap.getBoundingClientRect();
+            const tr = txtEl.getBoundingClientRect();
+            clausesChecked++;
+            if (tr.height > maxClauseH) maxClauseH = tr.height;
+            if (tr.height > 95.0) {
+              lineHeightViolations.push(`${sl.id}#${c}:h=${tr.height.toFixed(1)}px`);
+            }
+            boxes.push({ name: `${sl.id}#${c}`, left: wr.left, top: wr.top, right: wr.right, bottom: wr.bottom });
+            checkCleanStyle(`${sl.id}#${c}-wrap`, wrap, false, true);
+            checkCleanStyle(`${sl.id}#${c}-text`, txtEl, true, false);
+          }
+          if (boxes.length === 3) {
+            const gap12 = boxes[1].left - boxes[0].right;
+            const gap23 = boxes[2].left - boxes[1].right;
+            const delta = Math.abs(gap12 - gap23);
+            if (delta > maxGapDelta) maxGapDelta = delta;
+            if (delta > 2.0) {
+              gapViolations.push(`${sl.id}:gap12=${gap12.toFixed(1)},gap23=${gap23.toFixed(1)},Δ=${delta.toFixed(1)}px`);
+            }
+          }
+          checkBoxes(sl.id, boxes);
+        }
+
+        // Colophon check at `251.0s`
+        window.renderAt(colSpec.stillT);
+        const colBlocks = [
+          { name: 'left', el: document.querySelector('.colophon-wing.is-left') },
+          { name: 'center', el: document.querySelector('.colophon-center') },
+          { name: 'right', el: document.querySelector('.colophon-wing.is-right') },
+        ];
+        const colBoxes = [];
+        for (const cb of colBlocks) {
+          const r = cb.el.getBoundingClientRect();
+          colBoxes.push({ name: cb.name, left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+          checkCleanStyle(`colophon-${cb.name}`, cb.el, false, true);
+        }
+        checkBoxes('colophon', colBoxes);
+
+        const koEl = document.querySelector('.colophon-title-ko');
+        const enEl = document.querySelector('.colophon-title-en');
+        const enL = document.querySelector('.colophon-en-left');
+        const enS = document.querySelector('.colophon-en-slash');
+        const enR = document.querySelector('.colophon-en-right');
+        const yrEl = document.querySelector('.colophon-year');
+        if ((koEl?.textContent || '').trim() !== colSpec.titleKo) verbatimViolations.push('colophon-ko mismatch');
+        const enJoined = `${(enL?.textContent || '').trim()} ${(enS?.textContent || '').trim()} ${(enR?.textContent || '').trim()}`;
+        if (enJoined !== colSpec.titleEn) verbatimViolations.push(`colophon-en mismatch: "${enJoined}"`);
+        if ((yrEl?.textContent || '').trim() !== colSpec.year) verbatimViolations.push('colophon-year mismatch');
+        checkCleanStyle('colophon-ko', koEl, true);
+        checkCleanStyle('colophon-en', enEl, true);
+        checkCleanStyle('colophon-en-left', enL, true);
+        checkCleanStyle('colophon-en-slash', enS, true);
+        checkCleanStyle('colophon-en-right', enR, true);
+        checkCleanStyle('colophon-year', yrEl, true);
+
+        const slashRect = enS.getBoundingClientRect();
+        const slashCenterX = (slashRect.left + slashRect.right) * 0.5;
+        const slashOffsetPx = Math.abs(slashCenterX - 3240);
+
+        return {
+          clausesChecked,
+          maxClauseH,
+          maxGapDelta,
+          slashCenterX,
+          slashOffsetPx,
+          minTop,
+          maxBottom,
+          minLeft,
+          maxRight,
+          envelopeViolations,
+          lineHeightViolations,
+          collisionViolations,
+          styleViolations,
+          verbatimViolations,
+          gapViolations,
+        };
+      },
+      { slates: SLATES_SPEC, colSpec: COLOPHON_SPEC },
+    );
+
+    const g9EnvelopeOk =
+      g9LayoutAndStyle.clausesChecked === 18 &&
+      g9LayoutAndStyle.envelopeViolations.length === 0 &&
+      g9LayoutAndStyle.lineHeightViolations.length === 0 &&
+      g9LayoutAndStyle.collisionViolations.length === 0 &&
+      g9LayoutAndStyle.verbatimViolations.length === 0 &&
+      g9LayoutAndStyle.gapViolations.length === 0 &&
+      g9LayoutAndStyle.slashOffsetPx <= 2.0;
+
+    const rgainSlatePaperOff = (40 * STAGE_W + 40) * 3;
+    const rgainSlateRgb = [
+      rgainSlate1Buf[rgainSlatePaperOff],
+      rgainSlate1Buf[rgainSlatePaperOff + 1],
+      rgainSlate1Buf[rgainSlatePaperOff + 2],
+    ];
+    const rgainColRgb = [
+      rgainColophonBuf[rgainSlatePaperOff],
+      rgainColophonBuf[rgainSlatePaperOff + 1],
+      rgainColophonBuf[rgainSlatePaperOff + 2],
+    ];
+    const rgainSlate255Pct = computeWhiteRatioPct(rgainSlate1Buf, 255);
+    const rgainCol255Pct = computeWhiteRatioPct(rgainColophonBuf, 255);
+    const g9StyleAndRgainOk =
+      g9LayoutAndStyle.styleViolations.length === 0 &&
+      rgainSlateRgb[0] === 255 &&
+      rgainSlateRgb[1] === 255 &&
+      rgainSlateRgb[2] === 255 &&
+      rgainColRgb[0] === 255 &&
+      rgainColRgb[1] === 255 &&
+      rgainColRgb[2] === 255 &&
+      rgainSlate255Pct >= 95.0 &&
+      rgainCol255Pct >= 95.0;
+
+    // 9.7 120 BPM Downbeat Strike Phase Assertion (`0.50s` exact multiple `< 1e-6` + live DOM probe)
+    const allStrikeTimes = [...SLATES_SPEC.flatMap((s) => s.strikes), COLOPHON_SPEC.stampAt];
+    let g9MaxBeatErr = 0;
+    for (const st of allStrikeTimes) {
+      const err = Math.abs(st * 2 - Math.round(st * 2));
+      if (err > g9MaxBeatErr) g9MaxBeatErr = err;
+    }
+    const g9LivePhaseCheck = await page.evaluate(
+      ({ slates, colStamp }) => {
+        const bad = [];
+        for (let sIdx = 0; sIdx < slates.length; sIdx++) {
+          const sl = slates[sIdx];
+          for (let c = 0; c < 3; c++) {
+            const st = sl.strikes[c];
+            const el = document.querySelector(`.slate-clause-wrap[data-slate-index="${sIdx}"][data-clause-index="${c}"]`);
+            window.renderAt(Math.max(0, st - 0.02));
+            const opPre = parseFloat(window.getComputedStyle(el).opacity || '0');
+            window.renderAt(st + 0.20);
+            const csLanded = window.getComputedStyle(el);
+            const opLanded = parseFloat(csLanded.opacity || '0');
+            if (opPre > 0.001 || opLanded < 0.999 || csLanded.transform !== 'none') {
+              bad.push(`${sl.id}#${c}@${st}s(pre=${opPre},landed=${opLanded},tr=${csLanded.transform})`);
+            }
+          }
+        }
+        const colEl = document.querySelector('.colophon-center');
+        window.renderAt(colStamp - 0.02);
+        const colPre = parseFloat(window.getComputedStyle(colEl).opacity || '0');
+        window.renderAt(colStamp + 0.20);
+        const colCs = window.getComputedStyle(colEl);
+        const colLanded = parseFloat(colCs.opacity || '0');
+        if (colPre > 0.001 || colLanded < 0.999 || colCs.transform !== 'none') {
+          bad.push(`colophon@${colStamp}s(pre=${colPre},landed=${colLanded},tr=${colCs.transform})`);
+        }
+        return bad;
+      },
+      { slates: SLATES_SPEC, colStamp: COLOPHON_SPEC.stampAt },
+    );
+    const g9DownbeatOk = allStrikeTimes.length === 19 && g9MaxBeatErr < 1e-6 && g9LivePhaseCheck.length === 0;
+
+    // 9.8 Parallel-Worker GPU Subpixel Identity (`Page A` fractional yOff -> settled vs fresh `Page B` settled === `0 LSB`)
+    await page.evaluate(() => window.renderAt(0.55));
+    await page.screenshot({ type: 'png', timeout: 0 }); // Force full Skia rasterization on fractional `yOff` frame
+    const workerASlateBuf = await captureRgbAt(page, 4.0);
+
+    await page.evaluate(() => window.renderAt(248.55));
+    await page.screenshot({ type: 'png', timeout: 0 });
+    const workerAColBuf = await captureRgbAt(page, COLOPHON_SPEC.stillT);
+
+    const workerPageB = await context.newPage();
+    await workerPageB.goto(url, { waitUntil: 'load', timeout: 60000 });
+    await workerPageB.evaluate(() => window.motionReady);
+    const workerBSlateBuf = await captureRgbAt(workerPageB, 4.0);
+    const workerBColBuf = await captureRgbAt(workerPageB, COLOPHON_SPEC.stillT);
+    await workerPageB.close();
+
+    const workerSlateDiff = maxAbsDiffBuffers(workerASlateBuf, workerBSlateBuf);
+    const workerColDiff = maxAbsDiffBuffers(workerAColBuf, workerBColBuf);
+    const g9ParallelWorkerOk = workerSlateDiff === 0 && workerColDiff === 0;
+
+    const g9Pass =
+      g9FontOk &&
+      g9ZeroBleedOk &&
+      g9ThreeZoneOk &&
+      g9RockStillOk &&
+      g9EnvelopeOk &&
+      g9StyleAndRgainOk &&
+      g9DownbeatOk &&
+      g9ParallelWorkerOk;
+
+    if (!g9Pass) {
+      console.error('  [G9 결함 상세]:', {
+        g9FontOk,
+        offlineCmap,
+        browserFontCheck,
+        g9ZeroBleedOk,
+        g9BleedFailures,
+        g9ThreeZoneOk,
+        g9ZoneFailures,
+        colZ,
+        g9RockStillOk,
+        g9RockFailures,
+        g9EnvelopeOk,
+        g9LayoutAndStyle,
+        g9StyleAndRgainOk,
+        rgainSlateRgb,
+        rgainColRgb,
+        g9DownbeatOk,
+        g9MaxBeatErr,
+        g9LivePhaseCheck,
+        g9ParallelWorkerOk,
+        workerSlateDiff,
+        workerColDiff,
+      });
+    }
+
+    const totalMissingGlyphs = (offlineCmap.koMissing?.length ?? 1) + (offlineCmap.monoMissing?.length ?? 1);
+    gates.push({
+      id: 'G9 (6연 시구·콜로폰 8대 무결성)',
+      passed: g9Pass,
+      detail: `폰트폴백=${totalMissingGlyphs}(wght ${offlineCmap.serifWght?.join('..') ?? '?'}) · 차폐=${g9MinMaskedWhite255.toFixed(2)}% · 3권역최소먹=${g9MinZoneInk}px(|corr|=${g9MaxCorr.toFixed(3)},콜로폰=[${colZ.ink.join('/')}]) · 바위정지=${g9RockChangedPx}px(${g9RockMaxDiff}LSB) · 병렬워커=${workerSlateDiff}/${workerColDiff}LSB · 등간격Δ=${g9LayoutAndStyle.maxGapDelta.toFixed(1)}px · 슬래시편차=${g9LayoutAndStyle.slashOffsetPx.toFixed(1)}px · 단행maxH=${g9LayoutAndStyle.maxClauseH.toFixed(1)}px(Y[${g9LayoutAndStyle.minTop.toFixed(0)}..${g9LayoutAndStyle.maxBottom.toFixed(0)}]) · 120BPM정박=${allStrikeTimes.length}/19`,
     });
 
     for (const g of gates) {
@@ -1228,12 +1883,13 @@ async function main() {
     }
     console.log('------------------------------------------------------------------------------------------------');
 
-    const allPassed = gates.every((g) => g.passed);
+    const passedCount = gates.filter((g) => g.passed).length;
+    const allPassed = passedCount === gates.length;
     console.log(
       ` 최종 판정: ${
         allPassed
-          ? '100% PASS (G1~G8 200.0s 6,000프레임 마스터 정량·운동학 무결성 전수 통과)'
-          : 'FAIL (미통과 게이트 교정 필요)'
+          ? `${passedCount}/${gates.length} 100% PASS (G1~G9 ${DURATION.toFixed(1)}s ${TOTAL_FRAMES.toLocaleString('en-US')}프레임 마스터 정량·운동학·철학시·콜로폰 전수 통과)`
+          : `${passedCount}/${gates.length} FAIL (미통과 게이트 교정 필요)`
       }`,
     );
     console.log('================================================================================================\n');

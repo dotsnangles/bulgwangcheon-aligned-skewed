@@ -74,7 +74,7 @@
 
 1. **단일 연속 지평의 개방감 (무분할 · 무복제 원칙)**: 화면을 쪼개 동일한 장면을 반복 복제하는 대신, `6,480px` 전체를 하나의 유기적인 웹아트 캔버스로 운용하여 좌측 검색어 도킹에서 중앙 `가까이 ── 멀리` 사선 도약, 우측 끝 3D `history` 컨베이어와 30m 3D 나선·구름·궤도로 이어지는 물리적 스케일감을 부여한다.
 2. **거리의 공간화와 야간 수면 반사의 현현**: 좌측의 최초 질문과 청색 `Aligned` 줄기로부터 우측 끝단 `04 Skewed`까지의 물리적 거리가 곧 개념적 이탈 거리가 되며, 순백(`#FFFFFF`) 지면과 원색(`#0000FF`, `#FF9E4D~#FFD09A`, `#FF0000`) 타이포그래피·실선망이 불광천 야간 수면 반사광 및 관람자의 보행 동선과 겹쳐져 실재하는 탐색의 시공간을 형성한다.
-3. **무음의 웹아트 리듬학 (`120 BPM` Beat-Sync)**: 음원이 송출되지 않는 야외 조건을 역이용하여, 명조 타이핑과 카드 적층(`Aligned`) → 직교 점선 화살표와 러너 점프 웨이브(`Skewed`) → `#FF0000` 절단선(`CUTS`)·벡터 바코드·2D/3D 모핑(`Deconstruct`) → 변방(`0.14`) 구절의 포물선 분열과 재검색 비행(`Re-ask`)에 이르는 시각적 완급만으로 음악적 그루브를 전달한다.
+3. **무음의 웹아트 리듬학 (`120 BPM` Beat-Sync) & 6연 철학시 인터타이틀·콜로폰**: 음원이 송출되지 않는 야외 조건과 산책로 중도 진입 환경을 역이용하여, `src/data/slates.ts` 및 `.essay-slate-layer` 기반의 **6연 18구절 단행 철학시 인터타이틀**(순백 지면 위 `#000000` 카본 먹, 동적 등간격·`±68px` 사선 낙차·`60×2.2px` 식자 기준선)과 **권말 판화 타이틀 콜로폰**(`⊕ ───` | `정렬과 사선 / ALIGNED / SKEWED` | `2026 ─── ⊕`)을 `120 BPM` 짝수 마디 격자로 결합했다. 각 시구와 본편의 명조 압착(`Aligned`) → 직교 굴절 화살표·사선 모놀리스(`Skewed`) → `#FF0000` 절단선(`CUTS`)·코사인 캘리퍼·6종 2D/3D 시공간(`Deconstruct`) → 변방(`0.14`) 각성·재질문·설원 용해(`Re-ask`)가 **`4분 16초` (`256.0s` · `128마디` · `7,680프레임 @ 30fps`)**의 단일 무이음매 순환 구조를 이룬다.
 
 ### 3.2 Mock Data 큐레이션 4원칙 (로컬 소재주의 배제 · 개념적 순도 우선)
 비실시간 영상의 완성도를 결정짓는 사전 설계 데이터([`src/data/corpus.ts`](../src/data/corpus.ts) · [`src/illustrations.ts`](../src/illustrations.ts))는 인위적인 지역 맞춤 소재에 얽매이지 않고, 오직 **작품의 철학적 메커니즘을 가장 예리하게 증명하는가**를 기준으로 설계·개선한다.
@@ -94,7 +94,7 @@
 | **`Deconstruct` (탐색 시공간)** | 23단 브로드시트 원문이 절단(`CUTS`)·벡터화된 뒤 30m 3D 이중나선·6대 독립 의미 성단과 5개 등간격 순백 협곡·천구 아밀러리 돔으로 유영 (`38`종 파인프레스 석판화 도판). 외곽(`0.14`)에 남아 있던 문장 *"결정이 녹을 때 수억 년 전의 바람이 분다"* 포착 | 뇌파 파형, 설원 관측소 도해, 기상 기록과 단상들이 3D 구름·궤도로 유영. 외곽(`0.14`) 문장 *"태양이 뜨지 않는 계절에도 시계 바늘은 정오를 가리킨다"* 포착 |
 | **`Re-ask` (기원의 와해)** | 3구절 분절 후 **`"수억 년 전의 바람"`** 이 재검색창으로 비행 → '요리법'의 틀이 와해되고 *남극 빙하 코어 기포, 사막 사암 풍성 사층리, 화석 잎 기공 밀도*로 확장 | **`"태양이 뜨지 않는 계절"`** 이 재투입 → '숙면 요령'의 틀이 와해되고 *영구동토 종자 저장고, 고대 일식 기록, 심해 무광층 생태계*로 확장 |
 
-> 본 시퀀스의 실제 텍스트·타임라인·배치 구현은 [`src/data/corpus.ts`](../src/data/corpus.ts), [`src/data/timeline.ts`](../src/data/timeline.ts), [`src/layouts/deconstruct-layout.ts`](../src/layouts/deconstruct-layout.ts)에 분리되어 있으며, 협업 및 검수 원칙은 [`AGENTS.md`](../AGENTS.md) · [`README.md`](../README.md)를 참고합니다.
+> 본 시퀀스의 실제 텍스트·철학시 인터타이틀·타임라인·배치 구현은 [`src/data/corpus.ts`](../src/data/corpus.ts), [`src/data/slates.ts`](../src/data/slates.ts), [`src/data/timeline.ts`](../src/data/timeline.ts), [`src/layouts/deconstruct-layout.ts`](../src/layouts/deconstruct-layout.ts)에 분리되어 있으며, 협업 및 `G1~G9` 검수 원칙은 [`AGENTS.md`](../AGENTS.md) · [`README.md`](../README.md)를 참고합니다.
 
 ---
 
@@ -102,8 +102,8 @@
 
 `12/02(수)` 은평문화재단 홍보물 마감용 공식 캡션 확인 시트의 `작품 캡션` 및 `작품 소개 (기획의도 포함 5줄 내외)`는 물론, 도록·작가 노트·포트폴리오에 그대로 사용할 수 있도록 정제한 정본 문안입니다.
 
-- **권장 캡션 형식**: `<확정 작품명>, 2026, Generative web-art video, silent, 3min 20sec`  
-  *(예: `정렬과 사선 (Aligned / Skewed), 2026, Generative video, silent, 3min 20sec (200.0s · 6,000 frames @ 30fps · 38 fine-press lithograph plates)`)*
+- **권장 캡션 정본**: `정렬과 사선 (Aligned / Skewed), 2026, Generative web-art video, silent, 4min 16sec`  
+  *(마스터 사양: `6480×432 (15:1) · 256.0s · 128 bars @ 120 BPM · 7,680 frames @ 30fps · 6-stanza essay intertitles & fine-press colophon · 38 fine-press lithograph plates · 8 golden stills`)*
 
 ### 5줄 작품 소개문 정본 (Exhibition Statement)
 

@@ -8,7 +8,7 @@
  */
 
 import './style.css';
-import { DURATION } from './data/timeline.ts';
+import { DURATION, mapInnerToMasterClock } from './data/slates.ts';
 import { createMotionStage } from './engine/stage.ts';
 import { preloadAllPlates } from './illustrations.ts';
 import { parseRedGain } from './math.ts';
@@ -18,10 +18,13 @@ declare global {
   interface Window {
     renderAt: (seconds: number) => void;
     getFocusX?: (seconds: number) => number;
+    mapInnerToMaster?: (tInner: number) => number;
     MOTION_DURATION: number;
     motionReady: Promise<boolean>;
   }
 }
+
+window.mapInnerToMaster = mapInnerToMasterClock;
 
 const params = new URLSearchParams(window.location.search);
 const isRawMode = params.get('raw') === '1' || params.get('raw') === 'true';

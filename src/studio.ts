@@ -8,8 +8,8 @@ import { DURATION, SCENES, STAGE_CAPTIONS, STAGE_H, STAGE_W } from './data/timel
 import { createMotionStage } from './engine/stage.ts';
 import { beatPulse, clamp, parseRedGain } from './math.ts';
 
-function fmtTime(sec: number): string {
-  const s = ((sec % DURATION) + DURATION) % DURATION;
+function fmtTime(sec: number, wrap = true): string {
+  const s = wrap ? ((sec % DURATION) + DURATION) % DURATION : Math.max(0, sec);
   const mm = Math.floor(s / 60);
   const rem = s - mm * 60;
   return `${String(mm).padStart(2, '0')}:${rem.toFixed(1).padStart(4, '0')}`;
@@ -43,13 +43,15 @@ export function mountStudio(app: HTMLElement): void {
   const redGain = parseRedGain(urlParams);
   const hasRedGain = redGain < 0.9999;
 
+  const totalTimeLabel = fmtTime(DURATION, false);
+
   const shell = document.createElement('div');
   shell.className = 'studio-shell';
   shell.innerHTML = `
     <header class="studio-topbar">
       <div class="studio-brand">
         <h1>정렬과 사선 (Aligned / Skewed)</h1>
-        <span>6480 × 432 px (15:1) Moving Image · 120 BPM · 200.0s (03:20.0) · Zero-UI Exhibition Master</span>
+        <span>6480 × 432 px (15:1) Moving Image · 120 BPM · ${DURATION.toFixed(1)}s (${totalTimeLabel}) · Zero-UI Exhibition Master</span>
       </div>
       <div class="studio-meta-links">
         ${hasRedGain ? `<span class="rgain-badge" title="현장 리허설 적색기 보정 활성">R-Gain ${redGain.toFixed(2)}</span>` : ''}
@@ -86,7 +88,7 @@ export function mountStudio(app: HTMLElement): void {
     <footer class="studio-controls">
       <div class="controls-row">
         <button type="button" class="ctrl-btn is-primary" id="btn-play">Pause (Space)</button>
-        <span class="time-readout" id="time-readout">00:00.0 / 03:20.0</span>
+        <span class="time-readout" id="time-readout">00:00.0 / ${totalTimeLabel}</span>
         <div class="scrubber-wrap">
           <input type="range" id="scrubber" min="0" max="${DURATION}" step="0.05" value="0" aria-label="타임라인 스크러버" />
         </div>
@@ -267,7 +269,7 @@ export function mountStudio(app: HTMLElement): void {
     updatePanVisual();
     syncRawLink(t);
 
-    timeReadout.textContent = `${fmtTime(t)} / 03:20.0`;
+    timeReadout.textContent = `${fmtTime(t)} / ${totalTimeLabel}`;
     scrubber.value = t.toFixed(2);
 
     const activeCap = STAGE_CAPTIONS.find((c) => t >= c.a && t < c.b);

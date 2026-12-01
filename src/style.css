@@ -848,8 +848,8 @@ body.raw-mode {
 }
 
 /* ==========================================================================
-   6-STANZA POETIC INTERTITLES & FINE-PRESS TITLE COLOPHON (`z-index: 50`)
-   Subtractive Monochrome Fine-Press: #FFFFFF paper + #000000 carbon ink only
+   6-STANZA CONCRETE POETICS INTERTITLES & FINE-PRESS TITLE COLOPHON (`z-index: 50`)
+   Pure Carbon Ink Typography (`#000000`, `21:1`) + Fine-Press Silkscreen SVG Apparatus
    ZERO `will-change` & ZERO percentage transforms -> 100% integer-pixel main-thread rasterization (`0 LSB` across workers)
    ========================================================================== */
 
@@ -868,6 +868,17 @@ body.raw-mode {
   background: transparent;
 }
 
+.slate-apparatus-svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 6480px;
+  height: 432px;
+  pointer-events: none;
+  overflow: visible;
+  background: transparent;
+}
+
 .slate-clause-wrap {
   position: absolute;
   display: inline-block;
@@ -878,33 +889,29 @@ body.raw-mode {
   filter: none;
 }
 
-.slate-hair-rule {
-  display: block;
-  width: 60px;
-  height: 2.2px;
-  background: #000000;
-  margin-bottom: 20px;
-}
-
-.slate-hair-rule.is-round-initial {
-  margin-left: 2px;
-}
-
 .slate-clause-text {
   display: block;
   font-family: var(--font-serif);
   font-size: 52px;
   font-weight: 640;
   font-variation-settings: "wght" 640;
-  line-height: 1.36;
-  letter-spacing: 0.02em;
-  word-spacing: -0.06em;
+  line-height: 1.12;
+  letter-spacing: 0em;
+  word-spacing: -0.05em;
   color: #000000;
   white-space: nowrap;
   background: transparent;
   box-shadow: none;
   filter: none;
   -webkit-text-stroke: 0px transparent;
+}
+
+.slate-penult-tight {
+  letter-spacing: -0.05em;
+}
+
+.slate-period-tight {
+  letter-spacing: 0em;
 }
 
 .slate-colophon-layer {
@@ -926,9 +933,9 @@ body.raw-mode {
 
 .colophon-reg-mark {
   display: block;
-  width: 44px;
-  height: 44px;
-  flex: 0 0 44px;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
   overflow: visible;
 }
 
@@ -943,38 +950,41 @@ body.raw-mode {
 
 .colophon-rule {
   display: block;
-  height: 2px;
+  height: 2.2px;
   background: #000000;
 }
 
 .colophon-rule.is-left {
-  width: 128px;
-  flex: 0 0 128px;
+  width: 850px;
+  flex: 0 0 850px;
+  transform-origin: right center;
 }
 
 .colophon-rule.is-right {
-  width: 72px;
-  flex: 0 0 72px;
+  width: 850px;
+  flex: 0 0 850px;
+  transform-origin: left center;
 }
 
 .colophon-vernier-tick {
   display: block;
-  width: 2px;
-  height: 14px;
+  width: 2.4px;
+  height: 20px;
   background: #000000;
-  flex: 0 0 2px;
+  flex: 0 0 2.4px;
 }
 
 .colophon-year {
   display: block;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 24px;
-  font-weight: 600;
-  font-variation-settings: "wght" 600;
-  line-height: 1.1;
-  letter-spacing: 0.20em;
-  margin-right: -0.20em;
+  font-family: var(--font-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 23px;
+  font-weight: 640;
+  font-variation-settings: "wght" 640;
+  line-height: 1.15;
+  letter-spacing: 0.32em;
+  margin-right: -0.32em;
+  margin-top: 13px;
   color: #000000;
   white-space: nowrap;
   background: transparent;
@@ -996,13 +1006,13 @@ body.raw-mode {
 .colophon-title-ko {
   display: block;
   font-family: var(--font-serif);
-  font-size: 70px;
-  font-weight: 680;
-  font-variation-settings: "wght" 680;
-  line-height: 1.12;
-  letter-spacing: 0.06em;
-  word-spacing: -0.06em;
-  text-indent: 0.06em;
+  font-size: 72px;
+  font-weight: 700;
+  font-variation-settings: "wght" 700;
+  line-height: 1.10;
+  letter-spacing: 0.05em;
+  word-spacing: -0.09em;
+  text-indent: 0.05em;
   color: #000000;
   white-space: nowrap;
   background: transparent;
@@ -1010,16 +1020,20 @@ body.raw-mode {
   filter: none;
 }
 
+.colophon-ko-tight {
+  letter-spacing: 0.02em;
+}
+
 .colophon-title-en {
   display: inline-grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   column-gap: 18px;
-  margin-top: 28px;
-  font-family: var(--font-mono);
-  font-size: 22px;
-  font-weight: 550;
-  font-variation-settings: "wght" 550;
+  margin-top: 22px;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 620;
+  font-variation-settings: "wght" 620;
   line-height: 1.2;
   color: #000000;
   white-space: nowrap;
@@ -1040,8 +1054,8 @@ body.raw-mode {
 
 .colophon-en-left {
   text-align: right;
-  letter-spacing: 0.26em;
-  margin-right: -0.26em;
+  letter-spacing: 0.28em;
+  margin-right: -0.28em;
 }
 
 .colophon-en-slash {
@@ -1051,8 +1065,8 @@ body.raw-mode {
 
 .colophon-en-right {
   text-align: left;
-  letter-spacing: 0.26em;
-  margin-right: -0.26em;
+  letter-spacing: 0.28em;
+  margin-right: -0.28em;
 }
 
 /* ==========================================================================
@@ -1141,6 +1155,17 @@ body.raw-mode {
   flex-wrap: wrap;
 }
 
+.studio-detail-section .studio-section-head {
+  flex-wrap: nowrap;
+}
+
+.studio-detail-section .studio-section-head > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .overview-frame {
   position: relative;
   width: 100%;
@@ -1196,6 +1221,7 @@ body.raw-mode {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .studio-controls {

@@ -37,15 +37,14 @@ import {
   type SkewedStationSpec,
 } from '../data/corpus.ts';
 import {
-  CLAUSE_OUTER_MARGIN_X,
-  CLAUSE_Y_CENTERS,
   COLOPHON,
   DURATION,
+  evalApparatusEnvelope,
   evalStampEnvelope,
-  hasRoundHangulInitial,
   INNER_DURATION,
   mapMasterToInnerClock,
   SLATES,
+  type SlateSpec,
 } from '../data/slates.ts';
 import { STAGE_H, STAGE_W } from '../data/timeline.ts';
 import { getDecodedPlate, getPlateById } from '../illustrations.ts';
@@ -267,7 +266,8 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
   const fastBoxH = (i: number, s: number): number => boxH0[i]! + boxDH[i]! * s;
 
   /* --- 0. Pure-White-Preserving SVG Gamma Filter --- */
-  const filterId = `stage-rgain-filter-${++stageFilterSeq}`;
+  const stageSeq = ++stageFilterSeq;
+  const filterId = `stage-rgain-filter-${stageSeq}`;
   const filterSvg = document.createElementNS(SVG_NS, 'svg');
   filterSvg.setAttribute('class', 'stage-filter-defs');
   filterSvg.setAttribute('width', '0');
@@ -899,28 +899,23 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
   const makeRegMarkSvg = (): SVGSVGElement => {
     const svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('class', 'colophon-reg-mark');
-    svg.setAttribute('width', '44');
-    svg.setAttribute('height', '44');
-    svg.setAttribute('viewBox', '-24 -24 48 48');
+    svg.setAttribute('width', '40');
+    svg.setAttribute('height', '40');
+    svg.setAttribute('viewBox', '-22 -22 44 44');
     svg.setAttribute('aria-hidden', 'true');
     const ring = document.createElementNS(SVG_NS, 'circle');
     ring.setAttribute('cx', '0');
     ring.setAttribute('cy', '0');
-    ring.setAttribute('r', '14');
+    ring.setAttribute('r', '13');
     ring.setAttribute('fill', 'none');
     ring.setAttribute('stroke', '#000000');
     ring.setAttribute('stroke-width', '2.0');
     const cross = document.createElementNS(SVG_NS, 'path');
-    cross.setAttribute('d', 'M0 -21 L0 -4 M0 4 L0 21 M-21 0 L-4 0 M4 0 L21 0');
+    cross.setAttribute('d', 'M0 -19 L0 -5 M0 5 L0 19 M-19 0 L-5 0 M5 0 L19 0');
     cross.setAttribute('fill', 'none');
     cross.setAttribute('stroke', '#000000');
     cross.setAttribute('stroke-width', '2.0');
-    const pinhole = document.createElementNS(SVG_NS, 'circle');
-    pinhole.setAttribute('cx', '0');
-    pinhole.setAttribute('cy', '0');
-    pinhole.setAttribute('r', '1.5');
-    pinhole.setAttribute('fill', '#000000');
-    svg.append(ring, cross, pinhole);
+    svg.append(ring, cross);
     return svg;
   };
 
@@ -928,32 +923,87 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
   essaySlateLayer.style.opacity = '0';
   essaySlateLayer.style.visibility = 'hidden';
 
-  const stanzaDoms = SLATES.map((sl) => {
+  interface ClauseBox {
+    readonly left: number;
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+    readonly width: number;
+    readonly height: number;
+    readonly cx: number;
+    readonly cy: number;
+    readonly optCy: number;
+    readonly optTop: number;
+    readonly optBottom: number;
+    readonly fontSizePx: number;
+    readonly rightPunctPull: number;
+  }
+
+  interface ApparatusItem {
+    readonly el: SVGElement;
+    readonly clauseIdx: 0 | 1 | 2;
+    readonly targetOpacity: number;
+    readonly drawKind: 'stroke' | 'clip-x' | 'clip-x-rtl' | 'opacity';
+    readonly clipRect?: SVGRectElement;
+    readonly clipId?: string;
+    readonly clipX0?: number;
+    readonly clipWidth?: number;
+  }
+
+  interface StanzaDom {
+    readonly spec: SlateSpec;
+    readonly groupEl: HTMLElement;
+    readonly apparatusSvg: SVGSVGElement;
+    readonly clauseWraps: readonly HTMLElement[];
+    apparatusItems: ApparatusItem[];
+  }
+
+  const stanzaDoms: StanzaDom[] = SLATES.map((sl) => {
     const groupEl = makeEl('div', 'slate-stanza-group', essaySlateLayer);
     groupEl.dataset.slateId = sl.id;
     groupEl.dataset.slateIndex = String(sl.index);
+    groupEl.dataset.layoutMode = sl.layoutMode;
     groupEl.style.opacity = '0';
     groupEl.style.visibility = 'hidden';
 
+    const apparatusSvg = document.createElementNS(SVG_NS, 'svg');
+    apparatusSvg.setAttribute('class', 'slate-apparatus-svg');
+    apparatusSvg.setAttribute('viewBox', `0 0 ${STAGE_W} ${STAGE_H}`);
+    apparatusSvg.setAttribute('width', String(STAGE_W));
+    apparatusSvg.setAttribute('height', String(STAGE_H));
+    apparatusSvg.setAttribute('aria-hidden', 'true');
+    apparatusSvg.style.visibility = 'hidden';
+    groupEl.append(apparatusSvg);
+
     const clauseWraps = sl.clauses.map((clauseText, cIdx) => {
+      const cSpec = sl.clauseSpecs[cIdx]!;
       const wrapEl = makeEl('div', 'slate-clause-wrap', groupEl);
       wrapEl.dataset.slateIndex = String(sl.index);
       wrapEl.dataset.clauseIndex = String(cIdx);
-      wrapEl.style.left = '820px';
-      wrapEl.style.top = `${Math.round(CLAUSE_Y_CENTERS[cIdx]! - 46)}px`;
+      wrapEl.dataset.zone = String(cSpec.zone);
+      wrapEl.style.left = `${sl.outerMarginX}px`;
+      wrapEl.style.top = `${Math.round(cSpec.yCenter - 32)}px`;
       wrapEl.style.opacity = '0';
       wrapEl.style.visibility = 'hidden';
       wrapEl.style.transform = 'none';
 
-      const ruleCls = hasRoundHangulInitial(clauseText)
-        ? 'slate-hair-rule is-round-initial'
-        : 'slate-hair-rule';
-      makeEl('span', ruleCls, wrapEl);
-      makeEl('span', 'slate-clause-text', wrapEl, clauseText);
+      const textEl = makeEl('span', 'slate-clause-text', wrapEl);
+      textEl.style.fontSize = `${cSpec.fontSizePx}px`;
+      textEl.style.fontWeight = String(cSpec.fontWeight);
+      textEl.style.fontVariationSettings = `"wght" ${cSpec.fontWeight}`;
+      textEl.style.letterSpacing = `${cSpec.letterSpacingEm}em`;
+
+      if (cSpec.tightenTrailingPeriod && clauseText.length >= 2 && clauseText.endsWith('.')) {
+        textEl.append(document.createTextNode(clauseText.slice(0, -2)));
+        makeEl('span', 'slate-penult-tight', textEl, clauseText.slice(-2, -1));
+        makeEl('span', 'slate-period-tight', textEl, '.');
+      } else {
+        textEl.textContent = clauseText;
+      }
       return wrapEl;
     });
 
-    return { groupEl, clauseWraps };
+    return { spec: sl, groupEl, apparatusSvg, clauseWraps, apparatusItems: [] };
   });
 
   const colophonLayer = makeEl('div', 'slate-colophon-layer', essaySlateLayer);
@@ -964,75 +1014,656 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
   colophonLeft.style.opacity = '0';
   colophonLeft.style.visibility = 'hidden';
   colophonLeft.style.transform = 'none';
-  colophonLeft.append(makeRegMarkSvg());
+  const colophonRegLeft = makeRegMarkSvg();
+  colophonLeft.append(colophonRegLeft);
   const leftRuleWrap = makeEl('span', 'colophon-rule-with-tick', colophonLeft);
-  makeEl('span', 'colophon-rule is-left', leftRuleWrap);
+  const colophonRuleLeft = makeEl('span', 'colophon-rule is-left', leftRuleWrap);
   makeEl('span', 'colophon-vernier-tick', leftRuleWrap);
 
   const colophonCenter = makeEl('div', 'colophon-center', colophonLayer);
   colophonCenter.style.opacity = '0';
   colophonCenter.style.visibility = 'hidden';
   colophonCenter.style.transform = 'none';
-  makeEl('span', 'colophon-title-ko', colophonCenter, COLOPHON.titleKo);
+  const colophonKoEl = makeEl('span', 'colophon-title-ko', colophonCenter);
+  colophonKoEl.append(document.createTextNode('정렬과 '));
+  makeEl('span', 'colophon-ko-tight', colophonKoEl, '사');
+  colophonKoEl.append(document.createTextNode('선'));
   const colophonEnGrid = makeEl('span', 'colophon-title-en', colophonCenter);
   makeEl('span', 'colophon-en-left', colophonEnGrid, COLOPHON.titleEnLeft);
   makeEl('span', 'colophon-en-slash', colophonEnGrid, COLOPHON.titleEnSlash);
   makeEl('span', 'colophon-en-right', colophonEnGrid, COLOPHON.titleEnRight);
+  makeEl('span', 'colophon-year', colophonCenter, COLOPHON.year);
 
   const colophonRight = makeEl('div', 'colophon-wing is-right', colophonLayer);
   colophonRight.style.opacity = '0';
   colophonRight.style.visibility = 'hidden';
   colophonRight.style.transform = 'none';
-  makeEl('span', 'colophon-year', colophonRight, COLOPHON.year);
-  makeEl('span', 'colophon-rule is-right', colophonRight);
-  colophonRight.append(makeRegMarkSvg());
+  const rightRuleWrap = makeEl('span', 'colophon-rule-with-tick', colophonRight);
+  makeEl('span', 'colophon-vernier-tick', rightRuleWrap);
+  const colophonRuleRight = makeEl('span', 'colophon-rule is-right', rightRuleWrap);
+  const colophonRegRight = makeRegMarkSvg();
+  colophonRight.append(colophonRegRight);
 
   const colophonBlocks = [colophonLeft, colophonCenter, colophonRight] as const;
+  const colophonRules = [colophonRuleLeft, colophonRuleRight] as const;
+  const colophonRegs = [colophonRegLeft, colophonRegRight] as const;
+
+  /**
+   * Build stanza-specific museum fine-press SVG drafting geometry (`>= 14px` clear of all clause boxes,
+   * optically aligned to actual Noto Serif KR Hangul ink bounds, strictly inside `X ∈ [260, 6220], Y ∈ [68, 364]`,
+   * and locked to `stroke-dashoffset="0"` once settled).
+   */
+  const buildStanzaApparatus = (
+    sl: SlateSpec,
+    svg: SVGSVGElement,
+    boxes: readonly [ClauseBox, ClauseBox, ClauseBox],
+  ): ApparatusItem[] => {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    const items: ApparatusItem[] = [];
+    const [b0, b1, b2] = boxes;
+
+    const addPath = (
+      d: string,
+      clauseIdx: 0 | 1 | 2,
+      stroke: string,
+      strokeWidth: number,
+      opts?: {
+        targetOpacity?: number;
+        dashArray?: string;
+        lineCap?: 'butt' | 'square' | 'round';
+        drawKind?: 'stroke' | 'clip-x' | 'clip-x-rtl' | 'opacity';
+        clipBounds?: { x: number; y: number; w: number; h: number };
+      },
+    ) => {
+      const drawKind = opts?.drawKind ?? (opts?.dashArray ? 'opacity' : 'stroke');
+      const p = document.createElementNS(SVG_NS, 'path');
+      p.setAttribute('d', d);
+      p.setAttribute('fill', 'none');
+      p.setAttribute('stroke', stroke);
+      p.setAttribute('stroke-width', String(strokeWidth));
+      if (drawKind === 'stroke') {
+        p.setAttribute('pathLength', '1');
+      }
+      p.setAttribute('stroke-dashoffset', '0');
+      if (opts?.lineCap) p.setAttribute('stroke-linecap', opts.lineCap);
+      if (opts?.dashArray) p.setAttribute('stroke-dasharray', opts.dashArray);
+      p.style.opacity = '0';
+      p.style.visibility = 'hidden';
+
+      let clipRect: SVGRectElement | undefined;
+      let clipId: string | undefined;
+      let clipX0: number | undefined;
+      let clipWidth: number | undefined;
+
+      if ((drawKind === 'clip-x' || drawKind === 'clip-x-rtl') && opts?.clipBounds) {
+        let defs = svg.querySelector('defs');
+        if (!defs) {
+          defs = document.createElementNS(SVG_NS, 'defs');
+          svg.append(defs);
+        }
+        clipId = `slate-clip-${stageSeq}-${sl.id}-${items.length}`;
+        const cp = document.createElementNS(SVG_NS, 'clipPath');
+        cp.setAttribute('id', clipId);
+        clipRect = document.createElementNS(SVG_NS, 'rect');
+        clipRect.setAttribute('x', String(opts.clipBounds.x));
+        clipRect.setAttribute('y', String(opts.clipBounds.y));
+        clipRect.setAttribute('width', String(opts.clipBounds.w));
+        clipRect.setAttribute('height', String(opts.clipBounds.h));
+        cp.append(clipRect);
+        defs.append(cp);
+        clipX0 = opts.clipBounds.x;
+        clipWidth = opts.clipBounds.w;
+      }
+
+      svg.append(p);
+      items.push({
+        el: p,
+        clauseIdx,
+        targetOpacity: opts?.targetOpacity ?? 1.0,
+        drawKind,
+        clipRect,
+        clipId,
+        clipX0,
+        clipWidth,
+      });
+    };
+
+    const addLine = (
+      x1: number,
+      y1: number,
+      x2: number,
+      y2: number,
+      clauseIdx: 0 | 1 | 2,
+      stroke: string,
+      strokeWidth: number,
+      opts?: {
+        targetOpacity?: number;
+        dashArray?: string;
+        lineCap?: 'butt' | 'square' | 'round';
+        drawKind?: 'stroke' | 'clip-x' | 'clip-x-rtl' | 'opacity';
+        clipBounds?: { x: number; y: number; w: number; h: number };
+      },
+    ) => {
+      addPath(
+        `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`,
+        clauseIdx,
+        stroke,
+        strokeWidth,
+        opts,
+      );
+    };
+
+    const addCircle = (
+      cx: number,
+      cy: number,
+      r: number,
+      clauseIdx: 0 | 1 | 2,
+      opts: { stroke?: string; strokeWidth?: number; fill?: string; targetOpacity?: number; drawKind?: 'stroke' | 'opacity' },
+    ) => {
+      const c = document.createElementNS(SVG_NS, 'circle');
+      c.setAttribute('cx', cx.toFixed(1));
+      c.setAttribute('cy', cy.toFixed(1));
+      c.setAttribute('r', r.toFixed(1));
+      c.setAttribute('fill', opts.fill ?? 'none');
+      if (opts.stroke) {
+        c.setAttribute('stroke', opts.stroke);
+        c.setAttribute('stroke-width', String(opts.strokeWidth ?? 1.8));
+        c.setAttribute('pathLength', '1');
+        c.setAttribute('stroke-dashoffset', '0');
+      }
+      c.style.opacity = '0';
+      c.style.visibility = 'hidden';
+      svg.append(c);
+      items.push({
+        el: c,
+        clauseIdx,
+        targetOpacity: opts.targetOpacity ?? 1.0,
+        drawKind: opts.drawKind ?? (opts.stroke ? 'stroke' : 'opacity'),
+      });
+    };
+
+    /** Concave-base (swallowtail) acute filled cartographic arrowhead (`24px × 14px`, notch `5px`) legible across 30m. */
+    const addFilledArrowHead = (
+      fromX: number,
+      fromY: number,
+      tipX: number,
+      tipY: number,
+      clauseIdx: 0 | 1 | 2,
+      len = 24,
+      width = 14,
+      notch = 5,
+      fill = '#000000',
+    ) => {
+      const dx = tipX - fromX;
+      const dy = tipY - fromY;
+      const d = Math.hypot(dx, dy) || 1;
+      const ux = dx / d;
+      const uy = dy / d;
+      const px = -uy;
+      const py = ux;
+      const halfW = width * 0.5;
+      const bx = tipX - ux * len;
+      const by = tipY - uy * len;
+      const p1x = bx + px * halfW;
+      const p1y = by + py * halfW;
+      const p2x = bx - px * halfW;
+      const p2y = by - py * halfW;
+      const notchX = tipX - ux * (len - notch);
+      const notchY = tipY - uy * (len - notch);
+      const poly = document.createElementNS(SVG_NS, 'polygon');
+      poly.setAttribute(
+        'points',
+        `${tipX.toFixed(1)},${tipY.toFixed(1)} ${p1x.toFixed(1)},${p1y.toFixed(1)} ${notchX.toFixed(1)},${notchY.toFixed(1)} ${p2x.toFixed(1)},${p2y.toFixed(1)}`,
+      );
+      poly.setAttribute('fill', fill);
+      poly.style.opacity = '0';
+      poly.style.visibility = 'hidden';
+      svg.append(poly);
+      items.push({
+        el: poly,
+        clauseIdx,
+        targetOpacity: 1.0,
+        drawKind: 'opacity',
+      });
+    };
+
+    /** Optically-centered corner brackets (`┌ ┐ └ ┘` / `⌜ ⌝ ⌞ ⌟`) with optical `.`/`,` pull-in & >=13.5px clearance. */
+    const addCornerBrackets = (
+      box: ClauseBox,
+      clauseIdx: 0 | 1 | 2,
+      arm: number,
+      stroke: string,
+      strokeWidth: number,
+    ) => {
+      const l = Math.round(box.left - 34);
+      const r = Math.round(box.right + (box.rightPunctPull > 0 ? 15 : 34));
+      const t = Math.round(Math.min(box.top - 16, box.optTop - 22));
+      const b = Math.round(Math.max(box.bottom + 16, box.optBottom + 22));
+      const cap = { lineCap: 'square' as const };
+      addLine(l, t, l + arm, t, clauseIdx, stroke, strokeWidth, cap);
+      addLine(l, t, l, t + arm, clauseIdx, stroke, strokeWidth, cap);
+      addLine(r, t, r - arm, t, clauseIdx, stroke, strokeWidth, cap);
+      addLine(r, t, r, t + arm, clauseIdx, stroke, strokeWidth, cap);
+      addLine(l, b, l + arm, b, clauseIdx, stroke, strokeWidth, cap);
+      addLine(l, b, l, b - arm, clauseIdx, stroke, strokeWidth, cap);
+      addLine(r, b, r - arm, b, clauseIdx, stroke, strokeWidth, cap);
+      addLine(r, b, r, b - arm, clauseIdx, stroke, strokeWidth, cap);
+    };
+
+    /** Architectural L-index rule (`┌──────`) strictly `>= 15px` clear of `box.top` and `>= 68px`. */
+    const addArchLRule = (box: ClauseBox, clauseIdx: 0 | 1 | 2, horizLen: number, vertLen = 13, sw = 2.2) => {
+      const yTop = Math.max(70, Math.round(box.top - 29));
+      const yBot = Math.min(Math.round(box.top - 16), yTop + vertLen);
+      const cap = { lineCap: 'square' as const };
+      addLine(box.left, yTop, box.left + horizLen, yTop, clauseIdx, '#000000', sw, cap);
+      addLine(box.left, yTop, box.left, yBot, clauseIdx, '#000000', sw, cap);
+    };
+
+    switch (sl.layoutMode) {
+      case 'aligned-rail': {
+        // 1. Equatorial rail (`2.0px @ 0.72`) + bold end-stops (`2.6px`) + 7-tick vernier rulers + mineral cobalt `#0018a8` `[ ]`
+        const railY = Math.round(b0.optCy) + 0.5;
+        addLine(560.5, railY - 16, 560.5, railY + 16, 0, '#000000', 2.6);
+        addLine(560, railY, b0.left - 34, railY, 0, '#000000', 2.0, { targetOpacity: 0.72 });
+
+        addLine(b0.right + 34, railY, b1.left - 34, railY, 1, '#000000', 2.0, { targetOpacity: 0.72 });
+        const mid12 = Math.round((b0.right + b1.left) * 0.5);
+        for (let k = -3; k <= 3; k++) {
+          const tx = mid12 + k * 16 + 0.5;
+          const th = k === 0 ? 24 : Math.abs(k) === 2 ? 16 : 11;
+          const sw = k === 0 ? 2.4 : Math.abs(k) === 2 ? 2.0 : 1.7;
+          addLine(tx, railY - 10 - th, tx, railY - 10, 1, '#000000', sw, { targetOpacity: 0.92 });
+        }
+
+        const b1RightOut = Math.round(b1.right + Math.max(24, 34 - b1.rightPunctPull));
+        addLine(b1RightOut, railY, b2.left - 48, railY, 2, '#000000', 2.0, { targetOpacity: 0.72 });
+        const mid23 = Math.round((b1RightOut + (b2.left - 48)) * 0.5);
+        for (let k = -3; k <= 3; k++) {
+          const tx = mid23 + k * 16 + 0.5;
+          const th = k === 0 ? 24 : Math.abs(k) === 2 ? 16 : 11;
+          const sw = k === 0 ? 2.4 : Math.abs(k) === 2 ? 2.0 : 1.7;
+          addLine(tx, railY - 10 - th, tx, railY - 10, 2, '#000000', sw, { targetOpacity: 0.92 });
+        }
+
+        const lJawX = Math.round(b2.left - 34);
+        const rJawX = Math.round(b2.right + 15);
+        addLine(rJawX + 20, railY, 5880, railY, 2, '#000000', 2.0, { targetOpacity: 0.72 });
+        addLine(5880.5, railY - 16, 5880.5, railY + 16, 2, '#000000', 2.6);
+
+        // Deep mineral silkscreen cobalt `#0018a8` caliper jaws `[ ]` (`3.8px` vertical stems, `22×2.2px` horizontal jaws)
+        const jawTop = Math.round(Math.min(b2.top - 16, b2.optTop - 22));
+        const jawBot = Math.round(Math.max(b2.bottom + 16, b2.optBottom + 22));
+        const cap = { lineCap: 'square' as const };
+        addLine(lJawX, jawTop, lJawX, jawBot, 2, '#0018a8', 3.8, cap);
+        addLine(lJawX, jawTop, lJawX + 22, jawTop, 2, '#0018a8', 2.2, cap);
+        addLine(lJawX, jawBot, lJawX + 22, jawBot, 2, '#0018a8', 2.2, cap);
+
+        addLine(rJawX, jawTop, rJawX, jawBot, 2, '#0018a8', 3.8, cap);
+        addLine(rJawX, jawTop, rJawX - 22, jawTop, 2, '#0018a8', 2.2, cap);
+        addLine(rJawX, jawBot, rJawX - 22, jawBot, 2, '#0018a8', 2.2, cap);
+        break;
+      }
+
+      case 'skewed-refract': {
+        // 2. Snell's Law Refraction + Open Euclidean Single-Arc Protractor Limb (`R = 265`) + 3-Tier Geological Terrace
+        addLine(380, b0.optCy, 498, b0.optCy, 0, '#000000', 2.2);
+        addCircle(498, b0.optCy, 3.8, 0, { fill: '#000000', drawKind: 'opacity' });
+
+        const vx = Math.round(b0.right + 30);
+        const vy = b0.optCy;
+        const p1Lx = Math.round(b1.left - 32);
+        const p1Ly = b1.optCy;
+        const ghostEnd = vx + 440;
+
+        addCircle(vx, vy, 3.5, 0, { fill: '#000000', drawKind: 'opacity' });
+        addLine(vx + 8, vy, ghostEnd, vy, 0, '#000000', 1.8, {
+          dashArray: '9 8',
+          targetOpacity: 0.65,
+          drawKind: 'clip-x',
+          clipBounds: { x: vx, y: Math.round(vy - 10), w: ghostEnd - vx + 8, h: 20 },
+        });
+
+        // Refracted descending ray (`c0 -> c1`) + Open Euclidean Single-Arc Protractor Limb (`R = 265`)
+        addLine(vx, vy, p1Lx, p1Ly, 1, '#000000', 2.2);
+        const ang = Math.atan2(p1Ly - vy, p1Lx - vx);
+        const R = 265;
+        const angStart = -0.048;
+        const angEnd = ang + 0.048;
+
+        const arcD = `M ${(vx + R * Math.cos(angStart)).toFixed(1)} ${(vy + R * Math.sin(angStart)).toFixed(1)} A ${R} ${R} 0 0 1 ${(vx + R * Math.cos(angEnd)).toFixed(1)} ${(vy + R * Math.sin(angEnd)).toFixed(1)}`;
+        addPath(arcD, 1, '#000000', 2.0);
+
+        // Two crisp solid intersection dots at `(vx + 265, vy)` & `(vx + 265*cos(ang), vy + 265*sin(ang))`
+        addCircle(vx + R, vy, 3.0, 1, { fill: '#000000', drawKind: 'opacity' });
+        addCircle(vx + R * Math.cos(ang), vy + R * Math.sin(ang), 3.0, 1, { fill: '#000000', drawKind: 'opacity' });
+
+        // Long descending ray (`c1 -> c2`)
+        addLine(b1.right + 32, b1.optCy, b2.left - 32, b2.optCy, 2, '#000000', 2.2);
+
+        // 3-tier geological strata terrace below `c2` (`10.5px` breathable pitch, `72% / 50% / 28%` width, `3.0 / 2.1 / 1.4px`)
+        const sY1 = Math.round(b2.bottom + 15);
+        const sY2 = sY1 + 10.5;
+        const sY3 = sY2 + 10.0;
+        addLine(b2.left, sY1, b2.left + Math.round(b2.width * 0.72), sY1, 2, '#000000', 3.0);
+        addLine(b2.left, sY2, b2.left + Math.round(b2.width * 0.50), sY2, 2, '#000000', 2.1);
+        addLine(b2.left, sY3, b2.left + Math.round(b2.width * 0.28), sY3, 2, '#000000', 1.4);
+        break;
+      }
+
+      case 'guillotine-shear': {
+        // 3. Closed crop marks around `c0` + Twin `#FF0000` `2.6px` Guillotine Blades + `20px` cross-T caps + Fault-Step Witness Callouts + `124×13` L-rules
+        addCornerBrackets(b0, 0, 20, '#000000', 2.2);
+
+        const cutX1 = Math.round((b0.right + b1.left) * 0.5);
+        const cutX2 = Math.round((b1.right + b2.left) * 0.5);
+
+        const addGuillotineCut = (cutX: number, prevY: number, nextY: number, cIdx: 1 | 2) => {
+          addLine(cutX, 72, cutX, 360, cIdx, '#ff0000', 2.6);
+          addLine(cutX - 10, 72, cutX + 10, 72, cIdx, '#ff0000', 2.2);
+          addLine(cutX - 10, 360, cutX + 10, 360, cIdx, '#ff0000', 2.2);
+
+          // Left dashed witness + solid fault step bar at `prevY`
+          addLine(cutX - 96, prevY, cutX - 28, prevY, cIdx, '#000000', 1.8, {
+            dashArray: '7 6',
+            targetOpacity: 0.78,
+            drawKind: 'clip-x',
+            clipBounds: { x: cutX - 98, y: Math.round(prevY - 8), w: 72, h: 16 },
+          });
+          addLine(cutX - 24, prevY, cutX - 6, prevY, cIdx, '#000000', 2.4);
+
+          // Right solid fault step bar + dashed witness at `nextY`
+          addLine(cutX + 6, nextY, cutX + 24, nextY, cIdx, '#000000', 2.4);
+          addLine(cutX + 28, nextY, cutX + 96, nextY, cIdx, '#000000', 1.8, {
+            dashArray: '7 6',
+            targetOpacity: 0.78,
+            drawKind: 'clip-x',
+            clipBounds: { x: cutX + 26, y: Math.round(nextY - 8), w: 72, h: 16 },
+          });
+        };
+
+        addGuillotineCut(cutX1, b0.optCy, b1.optCy, 1);
+        addArchLRule(b1, 1, 124, 13, 2.2);
+
+        addGuillotineCut(cutX2, b1.optCy, b2.optCy, 2);
+        addArchLRule(b2, 2, 124, 13, 2.2);
+        break;
+      }
+
+      case 'periphery-canyon': {
+        // 4. Open `26×26` reticles (`5px` center gap) + Dead-Center Aligned Surveying Arcs (`0.0px` vertical error) + Concentric `⊕` (`r=16`, `±24`)
+        const addOpenReticle = (cx: number, cy: number, cIdx: 0 | 1 | 2) => {
+          addPath(
+            `M ${cx - 13} ${cy.toFixed(1)} L ${cx - 2.5} ${cy.toFixed(1)} M ${cx + 2.5} ${cy.toFixed(1)} L ${cx + 13} ${cy.toFixed(1)} M ${cx} ${(cy - 13).toFixed(1)} L ${cx} ${(cy - 2.5).toFixed(1)} M ${cx} ${(cy + 2.5).toFixed(1)} L ${cx} ${(cy + 13).toFixed(1)}`,
+            cIdx,
+            '#000000',
+            2.0,
+          );
+        };
+
+        const ret0X = b0.left - 38;
+        const ret1X = b1.left - 38;
+        addOpenReticle(ret0X, b0.optCy, 0);
+        addOpenReticle(ret1X, b1.optCy, 1);
+
+        // Sub-arc 1 (`c0 -> ret1`, solid `2.2px #000`, landing dead-center at `b1.optCy` with `10px` white air gap before `ret1X - 13`)
+        const s1A = b0.right + 30;
+        const s1B = ret1X - 23;
+        const s1M = (s1A + s1B) * 0.5;
+        const s1CtrlY = (b0.optCy + b1.optCy) * 0.5 - 26;
+        addPath(
+          `M ${s1A.toFixed(1)} ${b0.optCy.toFixed(1)} Q ${s1M.toFixed(1)} ${s1CtrlY.toFixed(1)} ${s1B.toFixed(1)} ${b1.optCy.toFixed(1)}`,
+          1,
+          '#000000',
+          2.2,
+        );
+
+        // Sub-arc 2 (`c1 -> ⊕`, dashed `'11 9'` `2.2px #000`, apex ~112..121px, landing `16px` left of `⊕` outer tip at exact `b2.optCy`)
+        const bx = b2.left - 44;
+        const by = b2.optCy;
+        const s2A = b1.right + 30;
+        const s2B = bx - 40;
+        const s2M = (s2A + s2B) * 0.5;
+        addPath(
+          `M ${s2A.toFixed(1)} ${b1.optCy.toFixed(1)} Q ${s2M.toFixed(1)} 54.0 ${s2B.toFixed(1)} ${by.toFixed(1)}`,
+          2,
+          '#000000',
+          2.2,
+          {
+            dashArray: '11 9',
+            drawKind: 'clip-x',
+            clipBounds: { x: Math.round(s2A - 4), y: 68, w: Math.round(s2B - s2A + 8), h: 296 },
+          },
+        );
+
+        // Concentric peripheral registration beacon `⊕` (`r=16`, open crosshair `±24`, `6px` center gap, pinhole `r=2.5`)
+        addCircle(bx, by, 16, 2, { stroke: '#000000', strokeWidth: 2.2, drawKind: 'stroke' });
+        addPath(
+          `M ${bx - 24} ${by.toFixed(1)} L ${bx - 6} ${by.toFixed(1)} M ${bx + 6} ${by.toFixed(1)} L ${bx + 24} ${by.toFixed(1)} M ${bx} ${(by - 24).toFixed(1)} L ${bx} ${(by - 6).toFixed(1)} M ${bx} ${(by + 6).toFixed(1)} L ${bx} ${(by + 24).toFixed(1)}`,
+          2,
+          '#000000',
+          2.0,
+        );
+        addCircle(bx, by, 2.5, 2, { fill: '#000000', drawKind: 'opacity' });
+        break;
+      }
+
+      case 'retrograde-east-west': {
+        // 5. Reversed `/` Retrograde: `#FF0000` `2.4px` focus brackets + `24×14px` swallowtail arrowheads + collinear horizontal ink-stipple dissolution trail
+        addCornerBrackets(b0, 0, 20, '#ff0000', 2.4);
+
+        // Segment A (`East c0 -> Center c1`): `2.2px` solid shaft joining swallowtail notch + `24×14px` swallowtail arrowhead
+        const aX0 = b0.left - 34;
+        const aY0 = b0.optCy + 6;
+        const aTipX = b1.right + 38;
+        const aTipY = b1.optCy - 6;
+        const aLen = Math.hypot(aTipX - aX0, aTipY - aY0) || 1;
+        const aNotchX = aTipX - ((aTipX - aX0) / aLen) * 19;
+        const aNotchY = aTipY - ((aTipY - aY0) / aLen) * 19;
+        addLine(aX0, aY0, aNotchX, aNotchY, 1, '#000000', 2.2);
+        addFilledArrowHead(aX0, aY0, aTipX, aTipY, 1);
+
+        // Segment B (`Center c1 -> West c2`): `2.2px` progressive dissolution shaft + `24×14px` swallowtail arrowhead
+        const bX0 = b1.left - 34;
+        const bY0 = b1.optCy + 6;
+        const bTipX = b2.right + 38;
+        const bTipY = b2.optCy - 6;
+        const bLen = Math.hypot(bTipX - bX0, bTipY - bY0) || 1;
+        const bNotchX = bTipX - ((bTipX - bX0) / bLen) * 19;
+        const bNotchY = bTipY - ((bTipY - bY0) / bLen) * 19;
+        addLine(bX0, bY0, bNotchX, bNotchY, 2, '#000000', 2.2, {
+          dashArray: '32 9 20 11 12 13 6 15',
+          drawKind: 'clip-x-rtl',
+          clipBounds: { x: Math.round(bNotchX - 4), y: 68, w: Math.round(bX0 - bNotchX + 8), h: 296 },
+        });
+        addFilledArrowHead(bX0, bY0, bTipX, bTipY, 2);
+
+        // Collinear horizontal ink-stipple dissolution trail left of `c2` (4 horizontal round-cap dashes + 7 scattered carbon stipple dots)
+        let xCur = b2.left - 28;
+        const dashLens = [28, 18, 11, 6];
+        const dashGaps = [12, 14, 16, 18];
+        const dashSws = [2.2, 1.9, 1.6, 1.4];
+        const dashOps = [0.96, 0.90, 0.84, 0.78];
+        for (let i = 0; i < dashLens.length; i++) {
+          const xNext = xCur - dashLens[i]!;
+          addLine(xCur, b2.optCy, xNext, b2.optCy, 2, '#000000', dashSws[i]!, {
+            lineCap: 'round',
+            targetOpacity: dashOps[i]!,
+          });
+          xCur = xNext - dashGaps[i]!;
+        }
+
+        const dotSpacings = [18, 22, 25, 28, 32, 36, 40];
+        const dotRadii = [2.6, 2.3, 2.1, 1.9, 1.7, 1.5, 1.3];
+        const dotDys = [0, -4, 5, -8, 3, 9, -5];
+        const dotOps = [0.92, 0.84, 0.76, 0.68, 0.60, 0.52, 0.44];
+        for (let i = 0; i < dotSpacings.length; i++) {
+          xCur -= dotSpacings[i]!;
+          if (xCur < 280) break;
+          addCircle(xCur, b2.optCy + dotDys[i]!, dotRadii[i]!, 2, {
+            fill: '#000000',
+            targetOpacity: dotOps[i]!,
+            drawKind: 'opacity',
+          });
+        }
+        break;
+      }
+
+      case 'centripetal-v': {
+        // 6. Bold left boundary stop-bar on `c0` + converging guide + 4-word Broken Plinth (`2.8px`) + `24×14px` swallowtail leap `↗` + `196px` Oxford Double Rule
+        const stopX = b0.left - 24;
+        addLine(stopX, b0.optTop - 4, stopX, b0.optBottom + 4, 0, '#000000', 3.4, { lineCap: 'square' });
+        addLine(stopX - 12, b0.optCy, stopX, b0.optCy, 0, '#000000', 2.0);
+
+        addLine(b0.right + 32, b0.optCy + 8, b1.left - 32, b1.optCy - 8, 1, '#000000', 2.0);
+
+        // 4-eojeol proportional Broken Plinth (`20% / 24% / 20% / 26%` with three crisp `20px` fractures, `2.8px #000`)
+        const pedY = Math.min(358, Math.max(Math.ceil(b1.bottom + 15.5), Math.round(b1.optBottom + 16)));
+        const fracGap = 20;
+        const usable = Math.max(80, b1.width - fracGap * 3);
+        const ratios = [20 / 90, 24 / 90, 20 / 90, 26 / 90];
+        let curX = b1.left;
+        for (let seg = 0; seg < 4; seg++) {
+          const segW = seg < 3 ? Math.round(usable * ratios[seg]!) : b1.right - curX;
+          addLine(curX, pedY, curX + segW, pedY, 1, '#000000', 2.8);
+          curX += segW + fracGap;
+        }
+
+        // Ascending re-questioning leap vector (`↗`) + `24×14px` swallowtail arrowhead
+        const lX0 = b1.right + 32;
+        const lY0 = b1.optCy - 8;
+        const lTipX = b2.left - 36;
+        const lTipY = b2.optCy + 8;
+        const lLen = Math.hypot(lTipX - lX0, lTipY - lY0) || 1;
+        const lNotchX = lTipX - ((lTipX - lX0) / lLen) * 19;
+        const lNotchY = lTipY - ((lTipY - lY0) / lLen) * 19;
+        addLine(lX0, lY0, lNotchX, lNotchY, 2, '#000000', 2.2);
+        addFilledArrowHead(lX0, lY0, lTipX, lTipY, 2);
+
+        // `196px` Fine-Press Oxford Double Rule above `c2` (upper `3.4px` + `6px` clear white gap + lower `1.4px`)
+        const oxLowerY = Math.round(b2.top - 17);
+        const oxUpperY = oxLowerY - 8;
+        addLine(b2.left, oxUpperY, b2.left + 196, oxUpperY, 2, '#000000', 3.4);
+        addLine(b2.left, oxLowerY, b2.left + 196, oxLowerY, 2, '#000000', 1.4);
+        break;
+      }
+    }
+
+    return items;
+  };
 
   let slateLayoutMeasured = false;
   let slateLayoutPostFont = false;
+  let lastRenderedMasterT = 0;
+  let lastRenderedActiveSlateIdx = -1;
 
   /**
    * Measure intrinsic pixel widths/heights of all 18 clauses & 3 colophon blocks once fonts are settled,
-   * then lock exact integer-pixel `left` & `top` coordinates (`Gap_12 === Gap_23`, symmetric `820px` margins,
-   * `Y_center = [148, 216, 284]`, colophon `X_center = [1360, 3240, 5120], Y = 216`) with ZERO subpixel transforms.
+   * lock exact integer-pixel `left` & `top` coordinates per stanza's Concrete Poetics topology,
+   * and build each stanza's optically aligned SVG fine-press drafting apparatus (`0 LSB` across workers).
    */
   const layoutEssaySlates = (): void => {
     let anyMeasured = false;
     for (let k = 0; k < stanzaDoms.length; k++) {
-      const wraps = stanzaDoms[k]!.clauseWraps;
+      const stDom = stanzaDoms[k]!;
+      const sl = stDom.spec;
+      const wraps = stDom.clauseWraps;
       const w0 = wraps[0]!.offsetWidth;
       const w1 = wraps[1]!.offsetWidth;
       const w2 = wraps[2]!.offsetWidth;
-      if (w0 <= 0 || w1 <= 0 || w2 <= 0) continue;
+      const h0 = wraps[0]!.offsetHeight;
+      const h1 = wraps[1]!.offsetHeight;
+      const h2 = wraps[2]!.offsetHeight;
+      if (w0 <= 0 || w1 <= 0 || w2 <= 0 || h0 <= 0 || h1 <= 0 || h2 <= 0) continue;
       anyMeasured = true;
 
-      const marginX = CLAUSE_OUTER_MARGIN_X;
-      const gap = (STAGE_W - marginX * 2 - w0 - w1 - w2) * 0.5;
-      const lefts = [
-        marginX,
-        Math.round(marginX + w0 + gap),
-        Math.round(marginX + w0 + gap + w1 + gap),
-      ];
+      const widths = [w0, w1, w2] as const;
+      const heights = [h0, h1, h2] as const;
+      const hasExplicitAnchors = sl.clauseSpecs.every((cs) => cs.anchorMode !== undefined && cs.anchorX !== undefined);
+
+      let lefts: [number, number, number];
+      if (hasExplicitAnchors) {
+        const computeAnchoredLeft = (c: 0 | 1 | 2): number => {
+          const cs = sl.clauseSpecs[c]!;
+          const cw = widths[c]!;
+          if (cs.anchorMode === 'right') return Math.round(cs.anchorX! - cw);
+          if (cs.anchorMode === 'center') return Math.round(cs.anchorX! - cw * 0.5);
+          return Math.round(cs.anchorX!);
+        };
+        lefts = [computeAnchoredLeft(0), computeAnchoredLeft(1), computeAnchoredLeft(2)];
+      } else {
+        const marginX = sl.outerMarginX;
+        const gap = (STAGE_W - marginX * 2 - w0 - w1 - w2) * 0.5;
+        lefts = [
+          marginX,
+          Math.round(marginX + w0 + gap),
+          Math.round(marginX + w0 + gap + w1 + gap),
+        ];
+      }
+
+      const boxes: ClauseBox[] = [];
       for (let c = 0; c < 3; c++) {
-        const w = wraps[c]!;
-        const h = w.offsetHeight;
-        w.style.left = `${lefts[c]}px`;
-        w.style.top = `${Math.round(CLAUSE_Y_CENTERS[c]! - h * 0.5)}px`;
+        const wEl = wraps[c]!;
+        const cSpec = sl.clauseSpecs[c]!;
+        const cw = widths[c]!;
+        const ch = heights[c]!;
+        const left = lefts[c]!;
+        const top = Math.round(cSpec.yCenter - ch * 0.5);
+        wEl.style.left = `${left}px`;
+        wEl.style.top = `${top}px`;
+
+        // Measured Noto Serif KR (`line-height: 1.12`) ink bounds: optical center at `top + 0.54 * ch`, ink height `0.96 * fontSize`
+        const optCy = top + ch * 0.54;
+        const halfInkH = cSpec.fontSizePx * 0.48;
+        const clauseStr = sl.clauses[c]!.trim();
+        const endsWithPunct = clauseStr.endsWith('.') || clauseStr.endsWith(',');
+        const rightPunctPull = endsWithPunct ? Math.round(cSpec.fontSizePx * 0.24) : 0;
+
+        boxes.push({
+          left,
+          top,
+          right: left + cw,
+          bottom: top + ch,
+          width: cw,
+          height: ch,
+          cx: left + cw * 0.5,
+          cy: top + ch * 0.5,
+          optCy,
+          optTop: optCy - halfInkH,
+          optBottom: optCy + halfInkH,
+          fontSizePx: cSpec.fontSizePx,
+          rightPunctPull,
+        });
+      }
+
+      stDom.apparatusItems = buildStanzaApparatus(
+        sl,
+        stDom.apparatusSvg,
+        boxes as unknown as readonly [ClauseBox, ClauseBox, ClauseBox],
+      );
+    }
+
+    const centerW = colophonCenter.offsetWidth;
+    const centerH = colophonCenter.offsetHeight;
+    let wingY = COLOPHON.y;
+    if (centerW > 0 && centerH > 0) {
+      const centerTop = Math.round(COLOPHON.y - centerH * 0.5);
+      colophonCenter.style.left = `${Math.round(COLOPHON.centerX - centerW * 0.5)}px`;
+      colophonCenter.style.top = `${centerTop}px`;
+      if (colophonKoEl.offsetHeight > 0) {
+        wingY = Math.round(centerTop + colophonKoEl.offsetTop + colophonKoEl.offsetHeight * 0.54);
       }
     }
 
-    const colTargets = [
-      { el: colophonLeft, cx: COLOPHON.leftX, cy: COLOPHON.y },
-      { el: colophonCenter, cx: COLOPHON.centerX, cy: COLOPHON.y },
-      { el: colophonRight, cx: COLOPHON.rightX, cy: COLOPHON.y },
+    const wingTargets = [
+      { el: colophonLeft, cx: COLOPHON.leftX, cy: wingY },
+      { el: colophonRight, cx: COLOPHON.rightX, cy: wingY },
     ];
-    for (const ct of colTargets) {
-      const cw = ct.el.offsetWidth;
-      const ch = ct.el.offsetHeight;
+    for (const wt of wingTargets) {
+      const cw = wt.el.offsetWidth;
+      const ch = wt.el.offsetHeight;
       if (cw > 0 && ch > 0) {
-        ct.el.style.left = `${Math.round(ct.cx - cw * 0.5)}px`;
-        ct.el.style.top = `${Math.round(ct.cy - ch * 0.5)}px`;
+        wt.el.style.left = `${Math.round(wt.cx - cw * 0.5)}px`;
+        wt.el.style.top = `${Math.round(wt.cy - ch * 0.5)}px`;
       }
     }
 
@@ -1049,6 +1680,9 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
     document.fonts.ready.then(() => {
       fontsLoadedFlag = true;
       layoutEssaySlates();
+      if (lastRenderedActiveSlateIdx >= 0) {
+        renderEssaySlates(lastRenderedMasterT, lastRenderedActiveSlateIdx);
+      }
     });
   }
 
@@ -1336,35 +1970,134 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
     return FOCUS_KEYFRAMES[0]!.x;
   }
 
+  function evalStepHoldWaypoints(t: number, pts: readonly (readonly [number, number])[]): number {
+    if (t <= pts[0]![0]) return pts[0]![1];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [t0, x0] = pts[i]!;
+      const [t1, x1] = pts[i + 1]!;
+      if (t <= t1) {
+        if (t1 <= t0 || x0 === x1) return x1;
+        return lerp(x0, x1, smootherstep(t0, t1, t));
+      }
+    }
+    return pts[pts.length - 1]![1];
+  }
+
+  const x43_6 = getInnerFocusX(43.6);
+  const x76_55 = getInnerFocusX(76.55);
+  const x78_0 = getInnerFocusX(78.0);
+  const x149_6 = getInnerFocusX(149.6);
+  const x150_0 = getInnerFocusX(150.0);
+
+  // Round 3 Zero-Lag Step-Hold Studio 1:1 Choreography (`>= 1.45s` motionless reading dwells across all 18 clauses):
+  const BOOKEND_FOCUS_PTS: readonly (readonly [number, number])[] = [
+    // Slate 6 (`strikes s=[0.50, 1.50, 3.50]`, `retract s=[6.65..7.10]`):
+    [0.0, 1220],
+    [0.4, 1365],
+    [2.0, 1365],
+    [2.55, 2960],
+    [4.05, 2960],
+    [4.65, 5170],
+    [7.1, 5170],
+    // Colophon (`stamp s=8.50`, `retract s=[13.70..14.20]`):
+    [8.2, 3240],
+    [14.2, 3240],
+    // Slate 1 (`strikes s=[16.50, 18.00, 19.50]`, `retract s=[23.10..23.55]`):
+    [15.6, 1140],
+    [18.0, 1140],
+    [18.5, 3100],
+    [20.0, 3100],
+    [20.55, 5260],
+    [23.55, 5260],
+    [24.0, 1220],
+  ];
+
+  // Slate 2 (`21.00..29.00s`, `strikes=[21.50, 22.00, 24.00]`, `retract=27.85..28.30`):
+  const SLATE2_FOCUS_PTS: readonly (readonly [number, number])[] = [
+    [21.0, 3480],
+    [21.4, 960],
+    [23.0, 960],
+    [23.55, 2480],
+    [25.05, 2480],
+    [25.6, 5440],
+    [28.3, 5440],
+    [29.0, 3480],
+  ];
+
+  // Slate 3 (`59.60..67.60s`, `strikes=[60.00, 62.00, 62.50]`, `retract=66.45..66.90`):
+  const SLATE3_FOCUS_PTS: readonly (readonly [number, number])[] = [
+    [59.6, x43_6],
+    [59.92, 1050],
+    [61.5, 1050],
+    [61.98, 2880],
+    [63.5, 2880],
+    [64.08, 5300],
+    [66.9, 5300],
+    [67.6, x43_6],
+  ];
+
+  // Slate 4 (`100.55..110.00s`, `strikes=[101.00, 102.00, 104.50]`, `retract=108.65..109.10`):
+  const SLATE4_FOCUS_PTS: readonly (readonly [number, number])[] = [
+    [100.55, x76_55],
+    [100.92, 960],
+    [102.5, 960],
+    [103.05, 2520],
+    [104.55, 2520],
+    [105.3, 5540],
+    [109.1, 5540],
+    [110.0, x78_0],
+  ];
+
+  // Slate 5 (`181.60..190.00s`, RETROGRADE `East c0 -> Center c1 -> West c2`, `strikes=[182.00, 184.00, 185.00]`, `retract=188.80..189.25`):
+  const SLATE5_FOCUS_PTS: readonly (readonly [number, number])[] = [
+    [181.6, x149_6],
+    [181.92, 5420],
+    [183.5, 5420],
+    [184.0, 3500],
+    [185.55, 3500],
+    [186.15, 1000],
+    [189.25, 1000],
+    [190.0, x150_0],
+  ];
+
   function getFocusX(tMasterRaw: number): number {
     const mapped = mapMasterToInnerClock(tMasterRaw);
     const tM = mapped.tMaster;
     const slate6Start = SLATES[SLATES.length - 1]!.mStart; // 240.0
     const slate1End = SLATES[0]!.mEnd; // 8.0
     if (tM >= slate6Start || tM < slate1End) {
-      // Seamless 24.0s bookend cosine-bell spline (`1220 -> 3240 @ 251.2s -> 1220`, peak `<= 9.44 px/f`, `0.00px` loop seam)
       const s = tM >= slate6Start ? tM - slate6Start : tM + (DURATION - slate6Start);
-      const peakOffset = 11.2; // t = 251.2s = center of Title Colophon 5.0s hold
-      const sTotal = DURATION - slate6Start + slate1End; // 24.0s
-      if (s <= peakOffset) {
-        const u = 0.5 * (1 - Math.cos((Math.PI * s) / peakOffset));
-        return lerp(1220, 3240, u);
-      }
-      const u = 0.5 * (1 - Math.cos((Math.PI * (s - peakOffset)) / (sTotal - peakOffset)));
-      return lerp(3240, 1220, u);
+      return evalStepHoldWaypoints(s, BOOKEND_FOCUS_PTS);
     }
-    if (mapped.activeSlateIdx > 0 && mapped.activeSlateIdx < SLATES.length - 1) {
-      const sl = SLATES[mapped.activeSlateIdx]!;
-      if (sl.pauseAt !== sl.resumeAt) {
-        const xA = getInnerFocusX(sl.pauseAt);
-        const xB = getInnerFocusX(sl.resumeAt);
-        return lerp(xA, xB, smoothstep(sl.mStart, sl.mEnd, tM));
-      }
+    switch (mapped.activeSlateIdx) {
+      case 1:
+        return evalStepHoldWaypoints(tM, SLATE2_FOCUS_PTS);
+      case 2:
+        return evalStepHoldWaypoints(tM, SLATE3_FOCUS_PTS);
+      case 3:
+        return evalStepHoldWaypoints(tM, SLATE4_FOCUS_PTS);
+      case 4:
+        return evalStepHoldWaypoints(tM, SLATE5_FOCUS_PTS);
+      default:
+        return getInnerFocusX(mapped.tInner);
     }
-    return getInnerFocusX(mapped.tInner);
   }
 
-  function renderEssaySlates(tMaster: number, activeSlateIdx: number): void {
+  const hideApparatus = (st: StanzaDom): void => {
+    st.apparatusSvg.style.visibility = 'hidden';
+    for (const item of st.apparatusItems) {
+      item.el.style.opacity = '0';
+      item.el.style.visibility = 'hidden';
+      item.el.setAttribute('stroke-dashoffset', '0');
+      if (item.drawKind === 'stroke') {
+        item.el.removeAttribute('stroke-dasharray');
+      } else if (item.drawKind === 'clip-x' || item.drawKind === 'clip-x-rtl') {
+        item.el.removeAttribute('clip-path');
+      }
+    }
+  };
+
+  function renderEssaySlates(tMaster: number, activeSlateIdx: number): boolean {
     if (
       !slateLayoutMeasured ||
       (!slateLayoutPostFont && (fontsLoadedFlag || (typeof document !== 'undefined' && document.fonts?.status === 'loaded')))
@@ -1379,6 +2112,7 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
         for (const st of stanzaDoms) {
           st.groupEl.style.opacity = '0';
           st.groupEl.style.visibility = 'hidden';
+          hideApparatus(st);
           for (const cw of st.clauseWraps) {
             cw.style.opacity = '0';
             cw.style.visibility = 'hidden';
@@ -1392,9 +2126,15 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
           cb.style.visibility = 'hidden';
           cb.style.transform = 'none';
         }
+        for (const cr of colophonRules) {
+          cr.style.transform = 'none';
+        }
+        for (const reg of colophonRegs) {
+          reg.style.opacity = '0';
+        }
         lastSlateLayerVisible = false;
       }
-      return;
+      return false;
     }
 
     if (!lastSlateLayerVisible) {
@@ -1403,6 +2143,8 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
       lastSlateLayerVisible = true;
     }
 
+    let hasVisibleInk = false;
+
     for (let k = 0; k < stanzaDoms.length; k++) {
       const st = stanzaDoms[k]!;
       const sl = SLATES[k]!;
@@ -1410,6 +2152,7 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
       if (!isCurrent) {
         st.groupEl.style.opacity = '0';
         st.groupEl.style.visibility = 'hidden';
+        hideApparatus(st);
         for (const cw of st.clauseWraps) {
           cw.style.opacity = '0';
           cw.style.visibility = 'hidden';
@@ -1420,6 +2163,8 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
 
       st.groupEl.style.opacity = '1';
       st.groupEl.style.visibility = 'visible';
+      st.apparatusSvg.style.visibility = 'visible';
+
       for (let c = 0; c < 3; c++) {
         const cw = st.clauseWraps[c]!;
         const env = evalStampEnvelope(tMaster, sl.strikeTimes[c]!, sl.retractStart, sl.retractEnd);
@@ -1428,10 +2173,69 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
           cw.style.visibility = 'hidden';
           cw.style.transform = 'none';
         } else {
+          hasVisibleInk = true;
           cw.style.visibility = 'visible';
           cw.style.opacity = env.opacity >= 0.9999 ? '1' : env.opacity.toFixed(4);
           cw.style.transform =
             env.settled || env.yOff <= 0.005 ? 'none' : `translateY(${env.yOff.toFixed(2)}px)`;
+        }
+      }
+
+      for (const item of st.apparatusItems) {
+        const aEnv = evalApparatusEnvelope(
+          tMaster,
+          sl.strikeTimes[item.clauseIdx]!,
+          sl.retractStart,
+          sl.retractEnd,
+          item.targetOpacity,
+        );
+        if (aEnv.opacity <= 0.0005) {
+          item.el.style.opacity = '0';
+          item.el.style.visibility = 'hidden';
+          item.el.setAttribute('stroke-dashoffset', '0');
+          if (item.drawKind === 'stroke') {
+            item.el.removeAttribute('stroke-dasharray');
+          } else if (item.drawKind === 'clip-x' || item.drawKind === 'clip-x-rtl') {
+            item.el.removeAttribute('clip-path');
+          }
+        } else {
+          hasVisibleInk = true;
+          item.el.style.visibility = 'visible';
+          if (aEnv.settled && tMaster < sl.retractStart) {
+            item.el.style.opacity = item.targetOpacity >= 0.9999 ? '1' : String(item.targetOpacity);
+          } else {
+            item.el.style.opacity = aEnv.opacity >= 0.9999 ? '1' : aEnv.opacity.toFixed(4);
+          }
+
+          if (item.drawKind === 'stroke') {
+            if (aEnv.settled || aEnv.progress >= 0.9999) {
+              item.el.removeAttribute('stroke-dasharray');
+              item.el.setAttribute('stroke-dashoffset', '0');
+            } else {
+              item.el.setAttribute('stroke-dasharray', '1 1');
+              item.el.setAttribute('stroke-dashoffset', (1 - aEnv.progress).toFixed(4));
+            }
+          } else if (item.drawKind === 'clip-x' || item.drawKind === 'clip-x-rtl') {
+            item.el.setAttribute('stroke-dashoffset', '0');
+            const baseW = item.clipWidth ?? STAGE_W;
+            const baseX = item.clipX0 ?? 0;
+            if (aEnv.settled || aEnv.progress >= 0.9999) {
+              item.el.removeAttribute('clip-path');
+              item.clipRect?.setAttribute('x', String(baseX));
+              item.clipRect?.setAttribute('width', String(baseW));
+            } else if (item.clipId) {
+              item.el.setAttribute('clip-path', `url(#${item.clipId})`);
+              const curW = baseW * aEnv.progress;
+              if (item.drawKind === 'clip-x-rtl') {
+                item.clipRect?.setAttribute('x', (baseX + baseW - curW).toFixed(2));
+              } else {
+                item.clipRect?.setAttribute('x', String(baseX));
+              }
+              item.clipRect?.setAttribute('width', curW.toFixed(2));
+            }
+          } else {
+            item.el.setAttribute('stroke-dashoffset', '0');
+          }
         }
       }
     }
@@ -1448,7 +2252,14 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
         cb.style.visibility = 'hidden';
         cb.style.transform = 'none';
       }
+      for (const cr of colophonRules) {
+        cr.style.transform = 'none';
+      }
+      for (const reg of colophonRegs) {
+        reg.style.opacity = '0';
+      }
     } else {
+      hasVisibleInk = true;
       colophonLayer.style.opacity = '1';
       colophonLayer.style.visibility = 'visible';
       const opStr = colEnv.opacity >= 0.9999 ? '1' : colEnv.opacity.toFixed(4);
@@ -1459,7 +2270,25 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
         cb.style.opacity = opStr;
         cb.style.transform = trStr;
       }
+
+      // 0.65s smootherstep outward wing rule extension (`248.55..249.20s`), then pure `transform: none` (`0 LSB`) through `253.70s`!
+      if (tMaster < COLOPHON.wingStart) {
+        for (const cr of colophonRules) cr.style.transform = 'scaleX(0)';
+        for (const reg of colophonRegs) reg.style.opacity = '0';
+      } else if (tMaster < COLOPHON.wingEnd - 1e-6) {
+        const sxR = smootherstep(COLOPHON.wingStart, COLOPHON.wingEnd, tMaster);
+        const ruleTr = `scaleX(${sxR.toFixed(4)})`;
+        for (const cr of colophonRules) cr.style.transform = ruleTr;
+        const regOp = smootherstep(COLOPHON.wingEnd - 0.25, COLOPHON.wingEnd, tMaster);
+        const regOpStr = regOp >= 0.9999 ? '1' : regOp.toFixed(4);
+        for (const reg of colophonRegs) reg.style.opacity = regOpStr;
+      } else {
+        for (const cr of colophonRules) cr.style.transform = 'none';
+        for (const reg of colophonRegs) reg.style.opacity = '1';
+      }
     }
+
+    return hasVisibleInk;
   }
 
   /**
@@ -3719,7 +4548,10 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
       }
     }
 
-    renderEssaySlates(mapped.tMaster, mapped.activeSlateIdx);
+    lastRenderedMasterT = mapped.tMaster;
+    lastRenderedActiveSlateIdx = mapped.activeSlateIdx;
+    const hasSlateInk = renderEssaySlates(mapped.tMaster, mapped.activeSlateIdx);
+    root.dataset.blankWhite = totalWashAlpha >= 0.999 && !hasSlateInk ? '1' : '0';
   }
 
   renderAt(0);

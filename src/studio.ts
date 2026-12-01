@@ -170,6 +170,7 @@ export function mountStudio(app: HTMLElement): void {
 
   let playing = urlParams.get('pause') !== '1' && urlParams.get('pause') !== 'true';
   let autoFollow = !hasExplicitX;
+  let reengageBlendRemaining = 0;
   let panCenterX = hasExplicitX ? clamp(parsedX, 0, STAGE_W) : detailStage.getFocusX(curTime);
 
   const syncControlButtonStates = () => {
@@ -263,8 +264,14 @@ export function mountStudio(app: HTMLElement): void {
 
     if (autoFollow) {
       const targetX = detailStage.getFocusX(t);
-      const smoothAlpha = 1 - Math.exp(-Math.max(0.001, dtSec) * 4.2);
-      panCenterX = snapCamera ? targetX : panCenterX + (targetX - panCenterX) * smoothAlpha;
+      if (!snapCamera && reengageBlendRemaining > 0) {
+        reengageBlendRemaining = Math.max(0, reengageBlendRemaining - Math.max(0.001, dtSec));
+        const smoothAlpha = 1 - Math.exp(-Math.max(0.001, dtSec) * 14.0);
+        panCenterX = panCenterX + (targetX - panCenterX) * smoothAlpha;
+      } else {
+        reengageBlendRemaining = 0;
+        panCenterX = targetX;
+      }
     }
     updatePanVisual();
     syncRawLink(t);
@@ -311,7 +318,13 @@ export function mountStudio(app: HTMLElement): void {
   });
 
   btnAutofollow.addEventListener('click', () => {
+    const wasOff = !autoFollow;
     autoFollow = !autoFollow;
+    if (wasOff && autoFollow) {
+      reengageBlendRemaining = 0.28;
+    } else {
+      reengageBlendRemaining = 0;
+    }
     syncControlButtonStates();
   });
 

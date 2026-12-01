@@ -16,11 +16,18 @@
   - `#0000FF` : `aligned` (정렬·상위 표준 검색 결과, 실크스크린 프레스 레일 및 기원 기준선)
   - `#FF9626`, `#FFA947`, `#FFBC6B`, `#FFCF8E` : `01~04 skewed` (가까이에서 멀리로 갈라지는 4단계 골든 앰버 사선 위계)
   - `#FF0000` (`#E60000` / `#D90000`) : 직교 굴절 궤적, 브로드시트 기요틴 절단선(CUTS), 코사인 치수선 캘리퍼·현수선 동맥망, 변방 `0.14` 비소거 각성
-- **6연 18구절 단행 철학시 인터타이틀 & 권말 파인프레스 콜로폰 (`src/data/slates.ts`, `.essay-slate-layer`)**:
-  - 송출 무대 루트(`.motion-stage`) 직계 자식 `.essay-slate-layer` (`z-index: 50`, `.stage-fade` `z-index: 40` 상단) 위에서 오직 **`#FFFFFF` 무결점 백지 + `#000000` 카본 잉크** 단색 파인프레스 물성으로만 조판하며 영문 장표 라벨(`PROLOGUE`, `RE-ASK` 등)·장 번호·유색 실선·화살표·괄호 숫자 노출을 `0%`로 금지합니다.
-  - **시구 조판**: `52px Noto Serif KR wght 640`, `letter-spacing: 0.02em`, `word-spacing: -0.06em`, `white-space: nowrap` 단행, 상단 `60×2.2px #000000` 식자 기준선(`ㅇ` 초성 `2px` 광학 인셋), 양단 대칭 외곽 여백 `M_L = M_R = 820px` 기반 동적 등간격(`|Gap_12 - Gap_23| <= 2.0px`), 수직 사선 낙차 `Y_center = [148, 216, 284]`.
-  - **권말 타이틀 콜로폰 (`Y = 216px` 수평 적도)**: 좌측 플랭크(`X = 1360`: `44×44` 무클리핑 `⊕` 타깃 + `128×2px` 실선 + `2×14px` 버니어 틱), 중앙 주 표제(`X = 3240`: `정렬과 사선` `70px wght 680` + `28px` 간격 + 3칸 그리드 `ALIGNED / SKEWED` `22px wght 550`, `/` 정중앙 수직축 정합), 우측 플랭크(`X = 5120`: `2026` `24px wght 600` + `72×2px` 실선 + `44×44` `⊕` 타깃).
-  - **병렬 워커 무진동 정수 픽셀 래스터화**: `.slate-clause-wrap`, `.colophon-wing`, `.colophon-center`에 `will-change` 및 퍼센트 `translate3d(-50%, -50%, 0)` 사용을 금지하고, 웹폰트 로드 후 실측한 정수 `left`/`top` 좌표 위에서 착지 6프레임(`0.20s`, `+3.5px → 0px`) 동안만 2D `translateY(...)`를 적용한 뒤 정지·수거 전 구간에서 **`transform: none`**을 강제하여 병렬 워커 간 `0 LSB` 일치를 보장합니다.
+- **6연 18구절 구체시(Concrete Poetics) 인터타이틀 · 동판화 SVG 제도 도면 & 권말 문장형 콜로폰 (`src/data/slates.ts`, `.essay-slate-layer`)**:
+  - 송출 무대 루트(`.motion-stage`) 직계 자식 `.essay-slate-layer` (`z-index: 50`, `.stage-fade` `z-index: 40` 상단) 위에서 순백 백지(`#FFFFFF`) + 순흑 카본 잉크(`#000000`, `21:1` 대비)를 기본으로 하되 각 연의 개념을 시각화하는 절제된 동판화 포인트(`1연` 광물 코발트 `#0018a8` `[ ]`, `3연·5연` 외과적 적색 `#FF0000` 기요틴·코너 브래킷)만 허용하며, 영문 장표 라벨(`PROLOGUE`, `RE-ASK` 등)·장 번호·괄호 숫자 노출은 `0%`로 금지합니다.
+  - **6연 고유 공간 위상 & 동판화 SVG 제도 도면** (전 요소 전역 안전 엔벨로프 `X ∈ [240, 6240], Y ∈ [64, 368]`, 텍스트–SVG 최소 이격 `>= 12px` 비침범):
+    1. **1연 (`aligned-rail`)**: `Y=216` 완전 수평 일직선 레일 · 양단 스톱바 · 7눈금 버니어 · 3구절 코발트 `#0018a8` `[ ]` 캘리퍼 구속 (`strikes: [0.5, 2.0, 3.5]`)
+    2. **2연 (`skewed-refract`)**: 급사선 대낙차(`Y=[124, 204, 286]`) · 스넬 굴절 광선 및 `R=265px` 유클리드 단일 호 프로트랙터(교점 2점)·점선 고스트선(`vx+440`) · 3구절 하단 3단 지층 테라스(`3.0/2.1/1.4px`) (`strikes: [21.5, 22.0, 24.0]`)
+    3. **3연 (`guillotine-shear`)**: 비대칭 X 앵커(`680/2880/5840`) 상·하 전단 분열(`Y=[216, 128, 302]`) · `2.6px #FF0000` 이중 기요틴 절단선 및 단층 단차 지시선 · `124×13` L자 룰 (`strikes: [60.0, 62.0, 62.5]`)
+    4. **4연 (`periphery-canyon`)**: 비대칭 순백 협곡(`Gap_23 - Gap_12 >= 900px`) · `+` 오픈 레티클(`26×26`) · 광학 중심선 정합 측량 궤도호(`10px` 에어갭) · `r=16` 동심 `⊕` 변방 비콘 (`strikes: [101.0, 102.0, 104.5]`)
+    5. **5연 (`retrograde-east-west`)**: 우→중→좌 역사선(`/`) 역류 점화 · `#FF0000` 코너 브래킷 · `24×14px` 오목 기저(제비꼬리) 화살촉 · 좌측 수평 4단 대시 + 7개 카본 먹점 소산 궤적 (`strikes: [182.0, 184.0, 185.0]`)
+    6. **6연 (`centripetal-v`)**: 구심 V-수렴(`Y=[126, 294, 178]`) · 좌측 데이텀 스톱바 · 4어절 `2.8px` 분절 파편 받침대 · `24×14px` 제비꼬리 도약 화살촉 · `196px` 옥스퍼드 이중선 (`strikes: [240.5, 241.5, 243.5]`)
+  - **가변 명조 활자 강약 & 광학 커닝**: `Noto Serif KR` 가변 웨이트(`45~58px`, `wght 480~740`, `letter-spacing: -0.03em ~ +0.07em`, `white-space: nowrap`)로 구절별 15종 활자 위계를 조판하며, 마침표(`.`)·쉼표(`,`) 광학 브래킷 인셋 및 말미 마침표(`다.`)·`사–선` 수동 커닝으로 원문 문자열을 100% 보존하면서 자간 균형을 맞춥니다.
+  - **일체형 `2,712px` 100% 거울대칭 로만 세리프 권말 콜로폰 (`⊕ ────┤ 정렬과 사선 / ALIGNED / SKEWED / 2026 ├──── ⊕`)**: 중앙 주 표제(`X=3240`: `정렬과 사선` `72px wght 700` + `ALIGNED / SKEWED` `24px wght 620` 3칸 그리드 `/` 정축 + `2026` `23px wght 640`, 전수 `Noto Serif KR`)와 양익(`X=2337 / 4143`: `40×40` 무클리핑 `⊕` 타깃 + `850×2.2px` 수평 룰 + `2.4×20px` 버니어 틱, `정렬과 사선` 광학 중심 `koOptCy`에 수직 정합, 대칭 오차 `<= 2.0px`).
+  - **병렬 워커 무진동 정수 픽셀 래스터화 & 스튜디오 무지연 `Step-Hold` 카메라**: `.slate-clause-wrap`, `.colophon-wing`, `.colophon-center`에 `will-change` 및 퍼센트 `translate3d(-50%, -50%, 0)` 사용을 금지하고, 웹폰트 로드 후 실측한 정수 `left`/`top` 좌표 위에서 착지 `0.20s` 동안만 압인·제도한 뒤 홀드 전 구간에서 **`transform: none` 및 `stroke-dashoffset="0"`**을 강제하여 바위 정지 `0 LSB`와 병렬 워커 간 `0 LSB` 일치를 보장합니다. 외부 스튜디오(`src/studio.ts`) `1:1` 디테일 뷰포트는 무지연(`0.00ms`) `Step-Hold` 구절 트래킹 카메라(`getFocusX`)로 6연 `18/18` 전 구절을 최소 `1.47초` 완전 정지(`0.0 px/s`) 독해 구간과 `0` 클리핑으로 추적합니다.
 - **무크롬(Zero-UI) · 무번인(Zero-HUD) 원칙**:
   - 송출 무대(`?raw=1`) 안에는 웹앱 버튼(`←`, `↻`), 해상도/타임코드 슬레이트(`6480×432`, `ACT I`, `BEAT`), 설명조 영문 메타 배너, 하단 자막을 **단 1건도 노출하지 않습니다** (`SCENES`, `STAGE_CAPTIONS`는 외부 프리뷰 컨트롤러 `src/studio.ts` 전용).
 - **물리 베젤 수직 안전 엔벨로프**:
@@ -65,14 +72,14 @@ Headless Chromium 병렬 워커가 임의의 프레임 순서로 `window.renderA
 
 | 담당 영역 | 주요 파일 | 수정 범위 |
 | --- | --- | --- |
-| 6연 철학시 · 콜로폰 · `256s` 시간 사상기 | `src/data/slates.ts` | 6연 18구절 원문, 콜로폰 스펙, `mapMasterToInnerClock` / `mapInnerToMasterClock`, 6프레임 압인 커브 |
+| 6연 구체시 · 콜로폰 · `256s` 시간 사상기 | `src/data/slates.ts` | 6연 18구절 원문·6종 차등 위상·가변 활자 강약(`45~58px`, `wght 480~740`)·`120 BPM` 싱코페이션, `2,712px` 문장형 콜로폰, `mapMasterToInnerClock` / `mapInnerToMasterClock` |
 | 다층 시학 코퍼스 · 1·2세대 카드 · 200개 조각 | `src/data/corpus.ts` | 검색어, 카드/조각 텍스트, `1:1` 고유 도판 배정, 동맥망 그래프 |
 | 마스터 타임라인(`256.0s`) · 스튜디오 전용 메타 | `src/data/timeline.ts` | `SCENES`, `STAGE_CAPTIONS`(스튜디오 UI 전용), `256.0s @ 120 BPM` 상수 |
-| 자체 호스팅 웹폰트 · 파인프레스 스타일 · 헤일로 | `src/style.css` | 명조/모노 타이포, `.essay-slate-layer`/콜로폰 스타일, 무스티커 `3.4px`/`1.8px` 순백 스트로크 헤일로, 카드/스튜디오 스타일 |
+| 자체 호스팅 웹폰트 · 파인프레스 스타일 · 헤일로 | `src/style.css` | 명조/모노 타이포, `.essay-slate-layer` 구체시 커닝·문장형 콜로폰(`72/24/23px`), 무스티커 `3.4px`/`1.8px` 순백 스트로크 헤일로, 무CLS 스튜디오 스타일 |
 | 파인프레스 석판화 도판 레지스트리 (38종) | `src/illustrations.ts`, `scripts/bake-plates.mjs` | `public/plates/plate-01..38.webp` 정제(`border=255`) 및 사전 디코딩(`img.decode()`) |
 | 8-시공간 무충돌 2D/3D 레이아웃 솔버 | `src/layouts/deconstruct-layout.ts` | 23단 브로드시트(`28px` 거터)/스펙트럼/16베이 세로단/6위상 이중나선/6대 독립 성단·5개 순백 협곡/3D 성운/궤도/6위도 천구 돔 |
-| 결정론적 무진동 $C^2$ 모션 엔진 | `src/engine/stage.ts` | `renderAt(t)`, 무회귀 본편 `renderWorldAt`, 정수 픽셀 `.essay-slate-layer`, 3벌 인과 `history` 벨트, `getFocusX(t)`, 감마 `rgain` |
-| 외부 라이브 스튜디오 UI & 딥링크 공유 | `src/studio.ts` | 프리뷰 컨트롤(`04:16.0`), `?t&x&zoom&pause&rgain` (송출 원본 `?raw=1`과 완전 분리) |
+| 결정론적 무진동 $C^2$ 모션 엔진 | `src/engine/stage.ts` | `renderAt(t)`, 무회귀 본편 `renderWorldAt`, 정수 픽셀 `.essay-slate-layer` + 6연 동판화 SVG 도면, 3벌 인과 `history` 벨트, 무지연 `Step-Hold` `getFocusX(t)`, 감마 `rgain` |
+| 외부 라이브 스튜디오 UI & 무지연 `Step-Hold` 카메라 | `src/studio.ts` | 프리뷰 컨트롤(`04:16.0`), 무지연 `1:1` 구절 트래킹(`18/18` `>= 1.47s` 정지 독해), `?t&x&zoom&pause&rgain` (송출 원본 `?raw=1`과 완전 분리) |
 | 9대 정량·운동학·철학시 감리 · 공식 MP4 · 스틸 · 규격 검수 CLI | `scripts/` | `verify-artwork.mjs`(`G1~G9`), `render-mp4.mjs`, `render-stills.mjs`(8종), `verify-mp4.mjs` |
 
 - **GitHub Pages 호환**: `vite.config.ts`의 `base: './'`를 유지하고, 모든 내부 링크/자산 경로는 루트 절대경로(`/`) 대신 상대 경로를 사용합니다.

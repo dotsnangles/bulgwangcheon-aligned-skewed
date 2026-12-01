@@ -1,5 +1,5 @@
 /**
- * 6-Stanza Concrete Poetics Intertitles & Unified Heraldic Colophon (`v3.2 — Round 3 Copperplate Master`)
+ * 6-Stanza Concrete Poetics Intertitles & Unified Heraldic Colophon (`v4.0 — Causal Beat-Chain & Cross-Breath`)
  *
  * Pure deterministic clock mapping between the `256.0s` (`128 bars @ 120 BPM = 7,680 frames @ 30fps`)
  * exhibition master clock and the zero-regression `200.0s` (`100 bars = 6,000 frames`) inner main body.
@@ -7,22 +7,22 @@
  * Invariants:
  *   - Unit slope (`dt_inner / dt_master === 1.0`) across all 5 main-body segments (`0 LSB` regression).
  *   - Zero slope (`dt_inner / dt_master === 0.0`) inside all 6 pure-white slate holds.
- *   - 6 distinct syncopated `0.50s` (`120 BPM`) strike cadences:
- *       1:1 (`1.50:1.50`), 1:4 (`0.50:2.00`), 4:1 (`2.00:0.50`), 1:2.5 (`1.00:2.50`), 2:1 (`2.00:1.00`), 1:2 (`1.00:2.00`).
- *   - 6 unique asymmetric Concrete Poetics topologies, copperplate SVG apparatus, unified `2,712px` heraldic
- *     Roman Serif Colophon aligned to `koOptCy`, and `>= 1.45s` zero-lag Step-Hold reading dwells (`0 LSB`).
+ *   - Exact `0.50s` (`120 BPM`) downbeat strikes across all 18 clauses + Colophon, driven by causal lead-in SVG arcs/rails/blades.
+ *   - 6 unique asymmetric Concrete Poetics topologies, embodied clause displacement (guillotine shear, directional momentum),
+ *     tightened Cross-Breath (`dIn = 0.45s`, `dOut = 0.35s`), ceremonial `1.35s` Colophon wing unfurl,
+ *     and `18/18` Live-Witness Ride-the-Line Studio `1:1` tracking (`>= 1.00s` motionless dwell, `0 LSB` rock-still hold).
  */
 
 export const INNER_DURATION = 200.0;
 export const DURATION = 256.0; // 128 bars @ 120 BPM = 7,680 frames @ 30fps
 
 export const CLAUSE_STAGGER = 1.0; // Nominal 2-beat reference @ 120 BPM
-export const PRESS_Y_DUR = 0.20; // 6 frames @ 30fps weighted letterpress drop
+export const PRESS_Y_DUR = 0.24; // Default weighted letterpress drop duration (7.2 frames @ 30fps)
 export const PRESS_OP_DUR = 0.18; // 5.4 frames @ 30fps deliberate ink emergence
-export const PRESS_Y_OFFSET_PX = 3.5; // +3.5px -> 0px crisp letterpress impression
-export const APPARATUS_DRAW_DUR = 0.20; // 6 frames @ 30fps fine-press SVG drafting stroke
-export const COLOPHON_WING_START = 248.55; // Outward wing rule extension start
-export const COLOPHON_WING_END = 249.10; // 0.55s smootherstep wing extension complete -> 4.60s 0 LSB lock
+export const PRESS_Y_OFFSET_PX = 5.0; // Default +5.0px -> 0px crisp letterpress impression
+export const APPARATUS_DRAW_DUR = 0.20; // Nominal fine-press SVG drafting stroke reference
+export const COLOPHON_WING_START = 248.10; // Ceremonial outward wing rule unfurl start
+export const COLOPHON_WING_END = 249.45; // 1.35s quintic smootherstep wing unfurl complete -> 4.25s 0 LSB lock
 
 export const CLAUSE_OUTER_MARGIN_X = 900;
 export const CLAUSE_Y_CENTERS: readonly [number, number, number] = [148, 216, 284];
@@ -46,6 +46,13 @@ export interface ClauseTypographySpec {
   readonly anchorX?: number;
   /** Hand-kern penultimate syllable + trailing period (`다` + `.`) when wide positive tracking is active. */
   readonly tightenTrailingPeriod?: boolean;
+  /** Optional per-clause initial vertical displacement in px (default `+5.0px`; signed for upward/downward shear). */
+  readonly yStartPx?: number;
+  /** Optional per-clause displacement settle duration in seconds (default `0.24s`). */
+  readonly moveDurSec?: number;
+  /** Optional per-clause retract window override (e.g. Stanza 5 Baton-Pass / Stanza 6 Colophon handoff). */
+  readonly retractStart?: number;
+  readonly retractEnd?: number;
 }
 
 export interface SlateSpec {
@@ -101,8 +108,8 @@ export const SLATES: readonly SlateSpec[] = [
     dur: 8.0,
     dIn: 0.0,
     dOut: 0.0,
-    retractStart: 7.1,
-    retractEnd: 7.55,
+    retractStart: 8.1,
+    retractEnd: 8.95,
     strikeTimes: [0.5, 2.0, 3.5],
     clauses: [
       '정답이 매끄러워질수록',
@@ -125,11 +132,11 @@ export const SLATES: readonly SlateSpec[] = [
     mStart: 21.0,
     mEnd: 29.0,
     dur: 8.0,
-    dIn: 0.85,
+    dIn: 0.45,
     dOut: 0.45,
-    retractStart: 27.85,
-    retractEnd: 28.3,
-    strikeTimes: [21.5, 22.0, 24.0],
+    retractStart: 28.6,
+    retractEnd: 29.45,
+    strikeTimes: [21.5, 23.0, 25.0],
     clauses: [
       '물음의 각도를 비스듬히 꺾자',
       '익숙한 대답의 바깥을 가로질러',
@@ -138,7 +145,7 @@ export const SLATES: readonly SlateSpec[] = [
     clauseSpecs: [
       { fontSizePx: 52, fontWeight: 680, letterSpacingEm: -0.01, yCenter: 124, zone: 0, anchorMode: 'left', anchorX: 540 },
       { fontSizePx: 48, fontWeight: 540, letterSpacingEm: -0.01, yCenter: 204, zone: 1, anchorMode: 'left', anchorX: 2140 },
-      { fontSizePx: 54, fontWeight: 680, letterSpacingEm: 0.03, yCenter: 286, zone: 2, anchorMode: 'right', anchorX: 5980 },
+      { fontSizePx: 54, fontWeight: 680, letterSpacingEm: 0.03, yCenter: 286, zone: 2, anchorMode: 'right', anchorX: 5980, yStartPx: -8.0, moveDurSec: 0.26 },
     ],
   },
   {
@@ -151,11 +158,11 @@ export const SLATES: readonly SlateSpec[] = [
     mStart: 59.6,
     mEnd: 67.6,
     dur: 8.0,
-    dIn: 0.85,
-    dOut: 0.4,
-    retractStart: 66.45,
-    retractEnd: 66.9,
-    strikeTimes: [60.0, 62.0, 62.5],
+    dIn: 0.45,
+    dOut: 0.35,
+    retractStart: 67.2,
+    retractEnd: 68.5,
+    strikeTimes: [60.0, 62.0, 64.0],
     clauses: [
       '닫힌 문단은 시선을 한 줄로 묶는다.',
       '완결된 지면의 이음매를 갈라',
@@ -163,8 +170,8 @@ export const SLATES: readonly SlateSpec[] = [
     ],
     clauseSpecs: [
       { fontSizePx: 50, fontWeight: 660, letterSpacingEm: -0.03, yCenter: 216, zone: 0, anchorMode: 'left', anchorX: 680 },
-      { fontSizePx: 50, fontWeight: 580, letterSpacingEm: 0.0, yCenter: 128, zone: 1, anchorMode: 'center', anchorX: 2880 },
-      { fontSizePx: 52, fontWeight: 520, letterSpacingEm: 0.07, yCenter: 302, zone: 2, anchorMode: 'right', anchorX: 5840, tightenTrailingPeriod: true },
+      { fontSizePx: 50, fontWeight: 580, letterSpacingEm: 0.0, yCenter: 128, zone: 1, anchorMode: 'center', anchorX: 2880, yStartPx: 88.0, moveDurSec: 0.42 },
+      { fontSizePx: 52, fontWeight: 520, letterSpacingEm: 0.07, yCenter: 302, zone: 2, anchorMode: 'right', anchorX: 5840, tightenTrailingPeriod: true, yStartPx: -86.0, moveDurSec: 0.44 },
     ],
   },
   {
@@ -177,11 +184,11 @@ export const SLATES: readonly SlateSpec[] = [
     mStart: 100.55,
     mEnd: 110.0,
     dur: 9.45,
-    dIn: 0.85,
-    dOut: 0.5,
-    retractStart: 108.65,
-    retractEnd: 109.1,
-    strikeTimes: [101.0, 102.0, 104.5],
+    dIn: 0.45,
+    dOut: 0.45,
+    retractStart: 109.35,
+    retractEnd: 110.48,
+    strikeTimes: [101.0, 102.5, 105.5],
     clauses: [
       '평면의 기록은 거니는 시공간이 되고,',
       '가장 멀리 밀려난 희미한 조각마저',
@@ -189,7 +196,7 @@ export const SLATES: readonly SlateSpec[] = [
     ],
     clauseSpecs: [
       { fontSizePx: 51, fontWeight: 620, letterSpacingEm: 0.0, yCenter: 282, zone: 0, anchorMode: 'left', anchorX: 540 },
-      { fontSizePx: 45, fontWeight: 480, letterSpacingEm: 0.01, yCenter: 138, zone: 1, anchorMode: 'left', anchorX: 2180 },
+      { fontSizePx: 45, fontWeight: 480, letterSpacingEm: 0.01, yCenter: 138, zone: 1, anchorMode: 'left', anchorX: 2180, yStartPx: 8.0, moveDurSec: 0.26 },
       { fontSizePx: 54, fontWeight: 720, letterSpacingEm: 0.01, yCenter: 232, zone: 2, anchorMode: 'right', anchorX: 6060 },
     ],
   },
@@ -203,20 +210,20 @@ export const SLATES: readonly SlateSpec[] = [
     mStart: 181.6,
     mEnd: 190.0,
     dur: 8.4,
-    dIn: 0.85,
-    dOut: 0.55,
-    retractStart: 188.8,
-    retractEnd: 189.25,
-    strikeTimes: [182.0, 184.0, 185.0],
+    dIn: 0.45,
+    dOut: 0.45,
+    retractStart: 189.55,
+    retractEnd: 190.52,
+    strikeTimes: [182.0, 184.0, 185.5],
     clauses: [
       '가장자리의 한 구절에 눈길이 멈추면,',
       '애초에 품었던 목적은 허물어져',
       '처음의 질문마저 흔적 없이 흩어진다.',
     ],
     clauseSpecs: [
-      { fontSizePx: 52, fontWeight: 680, letterSpacingEm: 0.0, yCenter: 136, zone: 2, anchorMode: 'right', anchorX: 5960 },
-      { fontSizePx: 49, fontWeight: 580, letterSpacingEm: 0.01, yCenter: 216, zone: 1, anchorMode: 'center', anchorX: 3500 },
-      { fontSizePx: 51, fontWeight: 500, letterSpacingEm: 0.07, yCenter: 298, zone: 0, anchorMode: 'left', anchorX: 680, tightenTrailingPeriod: true },
+      { fontSizePx: 52, fontWeight: 680, letterSpacingEm: 0.0, yCenter: 136, zone: 2, anchorMode: 'right', anchorX: 5960, retractStart: 189.85, retractEnd: 190.52 },
+      { fontSizePx: 49, fontWeight: 580, letterSpacingEm: 0.01, yCenter: 216, zone: 1, anchorMode: 'center', anchorX: 3500, retractStart: 189.55, retractEnd: 190.12 },
+      { fontSizePx: 51, fontWeight: 500, letterSpacingEm: 0.07, yCenter: 298, zone: 0, anchorMode: 'left', anchorX: 680, tightenTrailingPeriod: true, retractStart: 189.55, retractEnd: 190.12 },
     ],
   },
   {
@@ -231,18 +238,18 @@ export const SLATES: readonly SlateSpec[] = [
     dur: 16.0,
     dIn: 0.0,
     dOut: 0.0,
-    retractStart: 246.65,
-    retractEnd: 247.1,
-    strikeTimes: [240.5, 241.5, 243.5],
+    retractStart: 247.45,
+    retractEnd: 248.12,
+    strikeTimes: [240.0, 241.5, 243.5],
     clauses: [
       '평균의 바깥에는 답으로 닿지 못한다.',
       '끝내 남겨진 파편 위에서',
       '사람의 다음 질문이 시작된다.',
     ],
     clauseSpecs: [
-      { fontSizePx: 50, fontWeight: 620, letterSpacingEm: -0.01, yCenter: 142, zone: 0, anchorMode: 'left', anchorX: 940 },
-      { fontSizePx: 46, fontWeight: 500, letterSpacingEm: 0.01, yCenter: 292, zone: 1, anchorMode: 'center', anchorX: 2960 },
-      { fontSizePx: 58, fontWeight: 740, letterSpacingEm: 0.01, yCenter: 198, zone: 2, anchorMode: 'right', anchorX: 5580 },
+      { fontSizePx: 50, fontWeight: 620, letterSpacingEm: -0.01, yCenter: 142, zone: 0, anchorMode: 'left', anchorX: 940, retractStart: 247.45, retractEnd: 247.92 },
+      { fontSizePx: 46, fontWeight: 500, letterSpacingEm: 0.01, yCenter: 292, zone: 1, anchorMode: 'center', anchorX: 2960, retractStart: 247.45, retractEnd: 247.92 },
+      { fontSizePx: 58, fontWeight: 740, letterSpacingEm: 0.01, yCenter: 198, zone: 2, anchorMode: 'right', anchorX: 5580, yStartPx: 9.0, moveDurSec: 0.28, retractStart: 247.45, retractEnd: 248.12 },
     ],
   },
 ];
@@ -254,7 +261,7 @@ export const COLOPHON: ColophonSpec = {
   titleEnRight: 'SKEWED',
   titleEn: 'ALIGNED / SKEWED',
   year: '2026',
-  stampAt: 248.5,
+  stampAt: 248.0,
   wingStart: COLOPHON_WING_START,
   wingEnd: COLOPHON_WING_END,
   holdStart: COLOPHON_WING_END,
@@ -262,9 +269,9 @@ export const COLOPHON: ColophonSpec = {
   retractStart: 253.7,
   retractEnd: 254.2,
   y: 216,
-  leftX: 2337, // spans ~1884..2790 (276px inside Zone 0 < 2160)
+  leftX: 2414, // spans ~2038..2790 (122px inside Zone 0 < 2160; tighter 2,404px architectural lockup >= 400px ink/zone)
   centerX: 3240,
-  rightX: 4143, // spans ~3690..4596 (276px inside Zone 2 >= 4320)
+  rightX: 4066, // spans ~3690..4442 (122px inside Zone 2 >= 4320)
 };
 
 function clamp01(v: number): number {
@@ -291,13 +298,17 @@ export interface ElementMotionState {
 }
 
 /**
- * Deterministic 6-frame weighted letterpress stamp-in -> pure integer rock-still hold -> opacity-only retract.
+ * Deterministic weighted letterpress / directional shear stamp-in -> pure integer rock-still hold -> opacity-only retract.
+ * Supports signed `yStartPx` (e.g. `+44px` upward shear / `-44px` downward shear) and custom `moveDurSec`,
+ * with crisp quartic deceleration `1 - (1 - u)^4` locking strictly to `yOff = 0, settled = true` (`transform: none`).
  */
 export function evalStampEnvelope(
   tMaster: number,
   stampAt: number,
   retractStart: number,
   retractEnd: number,
+  yStartPx = PRESS_Y_OFFSET_PX,
+  moveDurSec = PRESS_Y_DUR,
 ): ElementMotionState {
   if (tMaster < stampAt || tMaster >= retractEnd) {
     return { opacity: 0, yOff: 0, settled: true };
@@ -307,15 +318,19 @@ export function evalStampEnvelope(
     return { opacity: op, yOff: 0, settled: true };
   }
   const dt = tMaster - stampAt;
-  if (dt >= PRESS_Y_DUR - 1e-6) {
+  const dur = Math.max(1e-6, moveDurSec);
+  const opDur = Math.min(PRESS_OP_DUR, dur);
+  if (dt >= dur - 1e-6) {
     return { opacity: 1, yOff: 0, settled: true };
   }
-  const uY = clamp01(dt / PRESS_Y_DUR);
-  const yOff = PRESS_Y_OFFSET_PX * Math.pow(1 - uY, 4);
-  const uOp = clamp01(dt / PRESS_OP_DUR);
+  const uY = clamp01(dt / dur);
+  const yOff = yStartPx * Math.pow(1 - uY, 4);
+  const uOp = clamp01(dt / opDur);
   const opacity = uOp >= 1 ? 1 : 1 - Math.pow(1 - uOp, 2.4);
   return { opacity, yOff, settled: false };
 }
+
+export const evalClauseEnvelope = evalStampEnvelope;
 
 export interface ApparatusMotionState {
   readonly progress: number;
@@ -348,6 +363,86 @@ export function evalApparatusEnvelope(
   const drawProg = 1 - Math.pow(1 - u, 3);
   const op = Math.min(1, u / 0.65) * targetOpacity;
   return { progress: drawProg, opacity: op, settled: false };
+}
+
+export type ApparatusEaseMode = 'cubic-out' | 'smootherstep';
+export type ApparatusShiftEase = 'smootherstep' | 'quartic-out';
+
+export interface ApparatusWindowOpts {
+  readonly targetOpacity?: number;
+  readonly easeMode?: ApparatusEaseMode;
+  readonly dxFrom?: number;
+  readonly dyFrom?: number;
+  readonly shiftEnd?: number;
+  readonly shiftEase?: ApparatusShiftEase;
+}
+
+export interface ApparatusWindowMotionState {
+  readonly progress: number;
+  readonly opacity: number;
+  readonly dx: number;
+  readonly dy: number;
+  readonly settled: boolean;
+}
+
+/**
+ * Causal-window SVG apparatus envelope (`[drawStart, drawEnd]` + optional physical shift `{ dxFrom, dyFrom, shiftEnd }`).
+ * Locks 100% (`settled === true`, `progress === 1`, `dx === 0`, `dy === 0`) once `tMaster >= max(drawEnd, shiftEnd)`.
+ */
+export function evalApparatusWindowEnvelope(
+  tMaster: number,
+  drawStart: number,
+  drawEnd: number,
+  retractStart: number,
+  retractEnd: number,
+  opts?: ApparatusWindowOpts,
+): ApparatusWindowMotionState {
+  const targetOpacity = opts?.targetOpacity ?? 1.0;
+  if (tMaster < drawStart || tMaster >= retractEnd) {
+    return { progress: 0, opacity: 0, dx: 0, dy: 0, settled: true };
+  }
+  if (tMaster >= retractStart) {
+    const op = (1 - slateSmootherstep(retractStart, retractEnd, tMaster)) * targetOpacity;
+    return { progress: 1, opacity: op, dx: 0, dy: 0, settled: true };
+  }
+  const shiftEnd = opts?.shiftEnd ?? drawEnd;
+  const settleAt = Math.max(drawEnd, shiftEnd);
+  if (tMaster >= settleAt - 1e-6) {
+    return { progress: 1, opacity: targetOpacity, dx: 0, dy: 0, settled: true };
+  }
+
+  const drawDur = Math.max(1e-6, drawEnd - drawStart);
+  const uDraw = clamp01((tMaster - drawStart) / drawDur);
+  const easeMode = opts?.easeMode ?? 'cubic-out';
+  const progress =
+    uDraw >= 1
+      ? 1
+      : easeMode === 'smootherstep'
+        ? slateSmootherstep(0, 1, uDraw)
+        : 1 - Math.pow(1 - uDraw, 3);
+
+  const opDur = Math.min(0.14, drawDur * 0.65);
+  const uOp = opDur <= 1e-6 ? 1 : clamp01((tMaster - drawStart) / opDur);
+  const opacity = (uOp >= 1 ? 1 : 1 - Math.pow(1 - uOp, 2.0)) * targetOpacity;
+
+  const dxFrom = opts?.dxFrom ?? 0;
+  const dyFrom = opts?.dyFrom ?? 0;
+  let dx = 0;
+  let dy = 0;
+  if (dxFrom !== 0 || dyFrom !== 0) {
+    const shiftDur = Math.max(1e-6, shiftEnd - drawStart);
+    const uShift = clamp01((tMaster - drawStart) / shiftDur);
+    const rem =
+      uShift >= 1
+        ? 0
+        : opts?.shiftEase === 'quartic-out'
+          ? Math.pow(1 - uShift, 4)
+          : 1 - slateSmootherstep(0, 1, uShift);
+    dx = dxFrom * rem;
+    dy = dyFrom * rem;
+  }
+
+  return { progress, opacity, dx, dy, settled: false };
 }
 
 export interface MasterClockMapping {

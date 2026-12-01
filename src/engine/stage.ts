@@ -39,11 +39,14 @@ import {
 import {
   COLOPHON,
   DURATION,
-  evalApparatusEnvelope,
+  evalApparatusWindowEnvelope,
+  evalClauseEnvelope,
   evalStampEnvelope,
   INNER_DURATION,
   mapMasterToInnerClock,
   SLATES,
+  type ApparatusEaseMode,
+  type ApparatusShiftEase,
   type SlateSpec,
 } from '../data/slates.ts';
 import { STAGE_H, STAGE_W } from '../data/timeline.ts';
@@ -941,8 +944,16 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
 
   interface ApparatusItem {
     readonly el: SVGElement;
-    readonly clauseIdx: 0 | 1 | 2;
+    readonly drawStart: number;
+    readonly drawEnd: number;
+    readonly retractStart: number;
+    readonly retractEnd: number;
     readonly targetOpacity: number;
+    readonly easeMode: ApparatusEaseMode;
+    readonly dxFrom: number;
+    readonly dyFrom: number;
+    readonly shiftEnd: number;
+    readonly shiftEase: ApparatusShiftEase;
     readonly drawKind: 'stroke' | 'clip-x' | 'clip-x-rtl' | 'opacity';
     readonly clipRect?: SVGRectElement;
     readonly clipId?: string;
@@ -1049,9 +1060,9 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
   const colophonRegs = [colophonRegLeft, colophonRegRight] as const;
 
   /**
-   * Build stanza-specific museum fine-press SVG drafting geometry (`>= 14px` clear of all clause boxes,
-   * optically aligned to actual Noto Serif KR Hangul ink bounds, strictly inside `X ∈ [260, 6220], Y ∈ [68, 364]`,
-   * and locked to `stroke-dashoffset="0"` once settled).
+   * Build stanza-specific museum fine-press SVG drafting geometry (`v4.1` Round 2 Causal Beat-Chain Choreography:
+   * proximal Stanza 3 seam-shear, wider `R=428` protractor in clean dash gap, outdoor stipple wind-drift & Baton-Pass,
+   * eighth-note Broken Plinth, `>= 14px` clear of all clause boxes, locked to `stroke-dashoffset="0"` & `style.transform=""` once settled).
    */
   const buildStanzaApparatus = (
     sl: SlateSpec,
@@ -1062,18 +1073,28 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
     const items: ApparatusItem[] = [];
     const [b0, b1, b2] = boxes;
 
+    interface PathOpts {
+      readonly targetOpacity?: number;
+      readonly dashArray?: string;
+      readonly lineCap?: 'butt' | 'square' | 'round';
+      readonly drawKind?: 'stroke' | 'clip-x' | 'clip-x-rtl' | 'opacity';
+      readonly clipBounds?: { x: number; y: number; w: number; h: number };
+      readonly easeMode?: ApparatusEaseMode;
+      readonly dxFrom?: number;
+      readonly dyFrom?: number;
+      readonly shiftEnd?: number;
+      readonly shiftEase?: ApparatusShiftEase;
+      readonly retractStart?: number;
+      readonly retractEnd?: number;
+    }
+
     const addPath = (
       d: string,
-      clauseIdx: 0 | 1 | 2,
+      drawStart: number,
+      drawEnd: number,
       stroke: string,
       strokeWidth: number,
-      opts?: {
-        targetOpacity?: number;
-        dashArray?: string;
-        lineCap?: 'butt' | 'square' | 'round';
-        drawKind?: 'stroke' | 'clip-x' | 'clip-x-rtl' | 'opacity';
-        clipBounds?: { x: number; y: number; w: number; h: number };
-      },
+      opts?: PathOpts,
     ) => {
       const drawKind = opts?.drawKind ?? (opts?.dashArray ? 'opacity' : 'stroke');
       const p = document.createElementNS(SVG_NS, 'path');
@@ -1081,7 +1102,7 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
       p.setAttribute('fill', 'none');
       p.setAttribute('stroke', stroke);
       p.setAttribute('stroke-width', String(strokeWidth));
-      if (drawKind === 'stroke') {
+      if (drawKind === 'stroke' && !opts?.dashArray) {
         p.setAttribute('pathLength', '1');
       }
       p.setAttribute('stroke-dashoffset', '0');
@@ -1089,6 +1110,7 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
       if (opts?.dashArray) p.setAttribute('stroke-dasharray', opts.dashArray);
       p.style.opacity = '0';
       p.style.visibility = 'hidden';
+      p.style.transform = '';
 
       let clipRect: SVGRectElement | undefined;
       let clipId: string | undefined;
@@ -1118,8 +1140,16 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
       svg.append(p);
       items.push({
         el: p,
-        clauseIdx,
+        drawStart,
+        drawEnd,
+        retractStart: opts?.retractStart ?? sl.retractStart,
+        retractEnd: opts?.retractEnd ?? sl.retractEnd,
         targetOpacity: opts?.targetOpacity ?? 1.0,
+        easeMode: opts?.easeMode ?? 'cubic-out',
+        dxFrom: opts?.dxFrom ?? 0,
+        dyFrom: opts?.dyFrom ?? 0,
+        shiftEnd: opts?.shiftEnd ?? drawEnd,
+        shiftEase: opts?.shiftEase ?? 'smootherstep',
         drawKind,
         clipRect,
         clipId,
@@ -1133,20 +1163,16 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
       y1: number,
       x2: number,
       y2: number,
-      clauseIdx: 0 | 1 | 2,
+      drawStart: number,
+      drawEnd: number,
       stroke: string,
       strokeWidth: number,
-      opts?: {
-        targetOpacity?: number;
-        dashArray?: string;
-        lineCap?: 'butt' | 'square' | 'round';
-        drawKind?: 'stroke' | 'clip-x' | 'clip-x-rtl' | 'opacity';
-        clipBounds?: { x: number; y: number; w: number; h: number };
-      },
+      opts?: PathOpts,
     ) => {
       addPath(
         `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`,
-        clauseIdx,
+        drawStart,
+        drawEnd,
         stroke,
         strokeWidth,
         opts,
@@ -1157,8 +1183,22 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
       cx: number,
       cy: number,
       r: number,
-      clauseIdx: 0 | 1 | 2,
-      opts: { stroke?: string; strokeWidth?: number; fill?: string; targetOpacity?: number; drawKind?: 'stroke' | 'opacity' },
+      drawStart: number,
+      drawEnd: number,
+      opts: {
+        stroke?: string;
+        strokeWidth?: number;
+        fill?: string;
+        targetOpacity?: number;
+        drawKind?: 'stroke' | 'opacity';
+        easeMode?: ApparatusEaseMode;
+        dxFrom?: number;
+        dyFrom?: number;
+        shiftEnd?: number;
+        shiftEase?: ApparatusShiftEase;
+        retractStart?: number;
+        retractEnd?: number;
+      },
     ) => {
       const c = document.createElementNS(SVG_NS, 'circle');
       c.setAttribute('cx', cx.toFixed(1));
@@ -1173,11 +1213,20 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
       }
       c.style.opacity = '0';
       c.style.visibility = 'hidden';
+      c.style.transform = '';
       svg.append(c);
       items.push({
         el: c,
-        clauseIdx,
+        drawStart,
+        drawEnd,
+        retractStart: opts.retractStart ?? sl.retractStart,
+        retractEnd: opts.retractEnd ?? sl.retractEnd,
         targetOpacity: opts.targetOpacity ?? 1.0,
+        easeMode: opts.easeMode ?? 'cubic-out',
+        dxFrom: opts.dxFrom ?? 0,
+        dyFrom: opts.dyFrom ?? 0,
+        shiftEnd: opts.shiftEnd ?? drawEnd,
+        shiftEase: opts.shiftEase ?? 'smootherstep',
         drawKind: opts.drawKind ?? (opts.stroke ? 'stroke' : 'opacity'),
       });
     };
@@ -1188,12 +1237,21 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
       fromY: number,
       tipX: number,
       tipY: number,
-      clauseIdx: 0 | 1 | 2,
-      len = 24,
-      width = 14,
-      notch = 5,
-      fill = '#000000',
+      drawStart: number,
+      drawEnd: number,
+      opts?: {
+        readonly len?: number;
+        readonly width?: number;
+        readonly notch?: number;
+        readonly fill?: string;
+        readonly retractStart?: number;
+        readonly retractEnd?: number;
+      },
     ) => {
+      const len = opts?.len ?? 24;
+      const width = opts?.width ?? 14;
+      const notch = opts?.notch ?? 5;
+      const fill = opts?.fill ?? '#000000';
       const dx = tipX - fromX;
       const dy = tipY - fromY;
       const d = Math.hypot(dx, dy) || 1;
@@ -1218,183 +1276,280 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
       poly.setAttribute('fill', fill);
       poly.style.opacity = '0';
       poly.style.visibility = 'hidden';
+      poly.style.transform = '';
       svg.append(poly);
       items.push({
         el: poly,
-        clauseIdx,
+        drawStart,
+        drawEnd,
+        retractStart: opts?.retractStart ?? sl.retractStart,
+        retractEnd: opts?.retractEnd ?? sl.retractEnd,
         targetOpacity: 1.0,
+        easeMode: 'cubic-out',
+        dxFrom: 0,
+        dyFrom: 0,
+        shiftEnd: drawEnd,
+        shiftEase: 'smootherstep',
         drawKind: 'opacity',
       });
     };
 
-    /** Optically-centered corner brackets (`┌ ┐ └ ┘` / `⌜ ⌝ ⌞ ⌟`) with optical `.`/`,` pull-in & >=13.5px clearance. */
+    /** Optically-centered corner brackets (`┌ ┐ └ ┘` / `⌜ ⌝ ⌞ ⌟`) with inward physical corner clamp/lock-on. */
     const addCornerBrackets = (
       box: ClauseBox,
-      clauseIdx: 0 | 1 | 2,
+      drawStart: number,
+      drawEnd: number,
       arm: number,
       stroke: string,
       strokeWidth: number,
+      clampShift?: {
+        readonly dxMag: number;
+        readonly dyMag: number;
+        readonly shiftEnd: number;
+        readonly retractStart?: number;
+        readonly retractEnd?: number;
+      },
     ) => {
       const l = Math.round(box.left - 34);
       const r = Math.round(box.right + (box.rightPunctPull > 0 ? 15 : 34));
       const t = Math.round(Math.min(box.top - 16, box.optTop - 22));
       const b = Math.round(Math.max(box.bottom + 16, box.optBottom + 22));
-      const cap = { lineCap: 'square' as const };
-      addLine(l, t, l + arm, t, clauseIdx, stroke, strokeWidth, cap);
-      addLine(l, t, l, t + arm, clauseIdx, stroke, strokeWidth, cap);
-      addLine(r, t, r - arm, t, clauseIdx, stroke, strokeWidth, cap);
-      addLine(r, t, r, t + arm, clauseIdx, stroke, strokeWidth, cap);
-      addLine(l, b, l + arm, b, clauseIdx, stroke, strokeWidth, cap);
-      addLine(l, b, l, b - arm, clauseIdx, stroke, strokeWidth, cap);
-      addLine(r, b, r - arm, b, clauseIdx, stroke, strokeWidth, cap);
-      addLine(r, b, r, b - arm, clauseIdx, stroke, strokeWidth, cap);
+      const dxM = clampShift?.dxMag ?? 0;
+      const dyM = clampShift?.dyMag ?? 0;
+      const sEnd = clampShift?.shiftEnd ?? drawEnd;
+      const rStart = clampShift?.retractStart;
+      const rEnd = clampShift?.retractEnd;
+      const tl: PathOpts = { lineCap: 'square', dxFrom: -dxM, dyFrom: -dyM, shiftEnd: sEnd, retractStart: rStart, retractEnd: rEnd };
+      const tr: PathOpts = { lineCap: 'square', dxFrom: +dxM, dyFrom: -dyM, shiftEnd: sEnd, retractStart: rStart, retractEnd: rEnd };
+      const bl: PathOpts = { lineCap: 'square', dxFrom: -dxM, dyFrom: +dyM, shiftEnd: sEnd, retractStart: rStart, retractEnd: rEnd };
+      const br: PathOpts = { lineCap: 'square', dxFrom: +dxM, dyFrom: +dyM, shiftEnd: sEnd, retractStart: rStart, retractEnd: rEnd };
+      addLine(l, t, l + arm, t, drawStart, drawEnd, stroke, strokeWidth, tl);
+      addLine(l, t, l, t + arm, drawStart, drawEnd, stroke, strokeWidth, tl);
+      addLine(r, t, r - arm, t, drawStart, drawEnd, stroke, strokeWidth, tr);
+      addLine(r, t, r, t + arm, drawStart, drawEnd, stroke, strokeWidth, tr);
+      addLine(l, b, l + arm, b, drawStart, drawEnd, stroke, strokeWidth, bl);
+      addLine(l, b, l, b - arm, drawStart, drawEnd, stroke, strokeWidth, bl);
+      addLine(r, b, r - arm, b, drawStart, drawEnd, stroke, strokeWidth, br);
+      addLine(r, b, r, b - arm, drawStart, drawEnd, stroke, strokeWidth, br);
     };
 
     /** Architectural L-index rule (`┌──────`) strictly `>= 15px` clear of `box.top` and `>= 68px`. */
-    const addArchLRule = (box: ClauseBox, clauseIdx: 0 | 1 | 2, horizLen: number, vertLen = 13, sw = 2.2) => {
+    const addArchLRule = (
+      box: ClauseBox,
+      drawStart: number,
+      drawEnd: number,
+      horizLen: number,
+      vertLen = 13,
+      sw = 2.2,
+      extraOpts?: Pick<PathOpts, 'dyFrom' | 'shiftEnd' | 'shiftEase' | 'retractStart' | 'retractEnd'>,
+    ) => {
       const yTop = Math.max(70, Math.round(box.top - 29));
       const yBot = Math.min(Math.round(box.top - 16), yTop + vertLen);
-      const cap = { lineCap: 'square' as const };
-      addLine(box.left, yTop, box.left + horizLen, yTop, clauseIdx, '#000000', sw, cap);
-      addLine(box.left, yTop, box.left, yBot, clauseIdx, '#000000', sw, cap);
+      const cap: PathOpts = { lineCap: 'square', ...extraOpts };
+      addLine(box.left, yTop, box.left + horizLen, yTop, drawStart, drawEnd, '#000000', sw, cap);
+      addLine(box.left, yTop, box.left, yBot, drawStart, drawEnd, '#000000', sw, cap);
     };
 
     switch (sl.layoutMode) {
       case 'aligned-rail': {
-        // 1. Equatorial rail (`2.0px @ 0.72`) + bold end-stops (`2.6px`) + 7-tick vernier rulers + mineral cobalt `#0018a8` `[ ]`
+        // 1. Stanza 1 (`strikes = [0.50, 2.00, 3.50]`, `4.04s` hold `4.06..8.10s`, lap-dissolve `8.10..8.95s` into `Act I.1`)
         const railY = Math.round(b0.optCy) + 0.5;
-        addLine(560.5, railY - 16, 560.5, railY + 16, 0, '#000000', 2.6);
-        addLine(560, railY, b0.left - 34, railY, 0, '#000000', 2.0, { targetOpacity: 0.72 });
+        addLine(560.5, railY - 16, 560.5, railY + 16, 0.36, 0.44, '#000000', 2.6);
+        addLine(560, railY, b0.left - 34, railY, 0.38, 0.50, '#000000', 2.0, {
+          targetOpacity: 0.72,
+          easeMode: 'smootherstep',
+        });
 
-        addLine(b0.right + 34, railY, b1.left - 34, railY, 1, '#000000', 2.0, { targetOpacity: 0.72 });
+        addLine(b0.right + 34, railY, b1.left - 34, railY, 1.45, 2.00, '#000000', 2.0, {
+          targetOpacity: 0.72,
+          easeMode: 'smootherstep',
+        });
         const mid12 = Math.round((b0.right + b1.left) * 0.5);
         for (let k = -3; k <= 3; k++) {
+          const i = k + 3;
           const tx = mid12 + k * 16 + 0.5;
           const th = k === 0 ? 24 : Math.abs(k) === 2 ? 16 : 11;
           const sw = k === 0 ? 2.4 : Math.abs(k) === 2 ? 2.0 : 1.7;
-          addLine(tx, railY - 10 - th, tx, railY - 10, 1, '#000000', sw, { targetOpacity: 0.92 });
+          addLine(tx, railY - 10 - th, tx, railY - 10, 1.54 + i * 0.042, 1.67 + i * 0.042, '#000000', sw, {
+            targetOpacity: 0.92,
+          });
         }
 
         const b1RightOut = Math.round(b1.right + Math.max(24, 34 - b1.rightPunctPull));
-        addLine(b1RightOut, railY, b2.left - 48, railY, 2, '#000000', 2.0, { targetOpacity: 0.72 });
+        addLine(b1RightOut, railY, b2.left - 48, railY, 2.95, 3.50, '#000000', 2.0, {
+          targetOpacity: 0.72,
+          easeMode: 'smootherstep',
+        });
         const mid23 = Math.round((b1RightOut + (b2.left - 48)) * 0.5);
         for (let k = -3; k <= 3; k++) {
+          const i = k + 3;
           const tx = mid23 + k * 16 + 0.5;
           const th = k === 0 ? 24 : Math.abs(k) === 2 ? 16 : 11;
           const sw = k === 0 ? 2.4 : Math.abs(k) === 2 ? 2.0 : 1.7;
-          addLine(tx, railY - 10 - th, tx, railY - 10, 2, '#000000', sw, { targetOpacity: 0.92 });
+          addLine(tx, railY - 10 - th, tx, railY - 10, 3.04 + i * 0.042, 3.17 + i * 0.042, '#000000', sw, {
+            targetOpacity: 0.92,
+          });
         }
 
         const lJawX = Math.round(b2.left - 34);
         const rJawX = Math.round(b2.right + 15);
-        addLine(rJawX + 20, railY, 5880, railY, 2, '#000000', 2.0, { targetOpacity: 0.72 });
-        addLine(5880.5, railY - 16, 5880.5, railY + 16, 2, '#000000', 2.6);
+        addLine(rJawX + 20, railY, 5880, railY, 3.78, 4.04, '#000000', 2.0, {
+          targetOpacity: 0.72,
+          easeMode: 'smootherstep',
+        });
+        addLine(5880.5, railY - 16, 5880.5, railY + 16, 3.96, 4.06, '#000000', 2.6);
 
-        // Deep mineral silkscreen cobalt `#0018a8` caliper jaws `[ ]` (`3.8px` vertical stems, `22×2.2px` horizontal jaws)
+        // Physical Cobalt `#0018a8` caliper clamp `[ ]` (`dxFrom: ±26px -> 0px` across `3.52..4.02s`)
         const jawTop = Math.round(Math.min(b2.top - 16, b2.optTop - 22));
         const jawBot = Math.round(Math.max(b2.bottom + 16, b2.optBottom + 22));
-        const cap = { lineCap: 'square' as const };
-        addLine(lJawX, jawTop, lJawX, jawBot, 2, '#0018a8', 3.8, cap);
-        addLine(lJawX, jawTop, lJawX + 22, jawTop, 2, '#0018a8', 2.2, cap);
-        addLine(lJawX, jawBot, lJawX + 22, jawBot, 2, '#0018a8', 2.2, cap);
+        const leftClamp: PathOpts = { lineCap: 'square', dxFrom: -26, shiftEnd: 4.02 };
+        const rightClamp: PathOpts = { lineCap: 'square', dxFrom: +26, shiftEnd: 4.02 };
+        addLine(lJawX, jawTop, lJawX, jawBot, 3.52, 3.70, '#0018a8', 3.8, leftClamp);
+        addLine(lJawX, jawTop, lJawX + 22, jawTop, 3.52, 3.70, '#0018a8', 2.2, leftClamp);
+        addLine(lJawX, jawBot, lJawX + 22, jawBot, 3.52, 3.70, '#0018a8', 2.2, leftClamp);
 
-        addLine(rJawX, jawTop, rJawX, jawBot, 2, '#0018a8', 3.8, cap);
-        addLine(rJawX, jawTop, rJawX - 22, jawTop, 2, '#0018a8', 2.2, cap);
-        addLine(rJawX, jawBot, rJawX - 22, jawBot, 2, '#0018a8', 2.2, cap);
+        addLine(rJawX, jawTop, rJawX, jawBot, 3.52, 3.70, '#0018a8', 3.8, rightClamp);
+        addLine(rJawX, jawTop, rJawX - 22, jawTop, 3.52, 3.70, '#0018a8', 2.2, rightClamp);
+        addLine(rJawX, jawBot, rJawX - 22, jawBot, 3.52, 3.70, '#0018a8', 2.2, rightClamp);
         break;
       }
 
       case 'skewed-refract': {
-        // 2. Snell's Law Refraction + Open Euclidean Single-Arc Protractor Limb (`R = 265`) + 3-Tier Geological Terrace
-        addLine(380, b0.optCy, 498, b0.optCy, 0, '#000000', 2.2);
-        addCircle(498, b0.optCy, 3.8, 0, { fill: '#000000', drawKind: 'opacity' });
+        // 2. Stanza 2 (`strikes = [21.50, 23.00, 25.00]`): Concentric inner hairline (`R_inner = 238`) + outer `R = 428` protractor both landing dead-center in `9px` white gaps (`'10 9'`)
+        addLine(380, b0.optCy, 498, b0.optCy, 21.22, 21.50, '#000000', 2.2, { easeMode: 'smootherstep' });
+        addCircle(498, b0.optCy, 3.8, 21.44, 21.54, { fill: '#000000', drawKind: 'opacity' });
 
         const vx = Math.round(b0.right + 30);
         const vy = b0.optCy;
         const p1Lx = Math.round(b1.left - 32);
         const p1Ly = b1.optCy;
-        const ghostEnd = vx + 440;
+        const ghostEnd = vx + 520;
 
-        addCircle(vx, vy, 3.5, 0, { fill: '#000000', drawKind: 'opacity' });
-        addLine(vx + 8, vy, ghostEnd, vy, 0, '#000000', 1.8, {
-          dashArray: '9 8',
+        addCircle(vx, vy, 3.5, 21.58, 21.68, { fill: '#000000', drawKind: 'opacity' });
+        // Starting at `vx + 14` puts BOTH `R_inner = 238` (`224 = 11*19 + 15`) and `R = 428` (`414 = 21*19 + 15`) dead-center in `[10..19]` white gaps of `'10 9'`!
+        addLine(vx + 14, vy, ghostEnd, vy, 21.62, 22.38, '#000000', 1.8, {
+          dashArray: '10 9',
           targetOpacity: 0.65,
           drawKind: 'clip-x',
+          easeMode: 'smootherstep',
           clipBounds: { x: vx, y: Math.round(vy - 10), w: ghostEnd - vx + 8, h: 20 },
         });
 
-        // Refracted descending ray (`c0 -> c1`) + Open Euclidean Single-Arc Protractor Limb (`R = 265`)
-        addLine(vx, vy, p1Lx, p1Ly, 1, '#000000', 2.2);
+        // Refracted ray #1 (`vx -> p1Lx`) + Concentric Inner Hairline (`R_inner = 238`) + Outer Protractor Limb (`R = 428`)
+        addLine(vx, vy, p1Lx, p1Ly, 22.50, 23.00, '#000000', 2.2, { easeMode: 'smootherstep' });
         const ang = Math.atan2(p1Ly - vy, p1Lx - vx);
-        const R = 265;
+        const R_inner = 238;
+        const R = 428;
         const angStart = -0.048;
         const angEnd = ang + 0.048;
 
+        const innerArcD = `M ${(vx + R_inner * Math.cos(angStart)).toFixed(1)} ${(vy + R_inner * Math.sin(angStart)).toFixed(1)} A ${R_inner} ${R_inner} 0 0 1 ${(vx + R_inner * Math.cos(angEnd)).toFixed(1)} ${(vy + R_inner * Math.sin(angEnd)).toFixed(1)}`;
+        addPath(innerArcD, 22.02, 22.24, '#000000', 1.1, { targetOpacity: 0.58, easeMode: 'smootherstep' });
+
         const arcD = `M ${(vx + R * Math.cos(angStart)).toFixed(1)} ${(vy + R * Math.sin(angStart)).toFixed(1)} A ${R} ${R} 0 0 1 ${(vx + R * Math.cos(angEnd)).toFixed(1)} ${(vy + R * Math.sin(angEnd)).toFixed(1)}`;
-        addPath(arcD, 1, '#000000', 2.0);
+        addPath(arcD, 22.36, 22.72, '#000000', 2.0, { easeMode: 'smootherstep' });
 
-        // Two crisp solid intersection dots at `(vx + 265, vy)` & `(vx + 265*cos(ang), vy + 265*sin(ang))`
-        addCircle(vx + R, vy, 3.0, 1, { fill: '#000000', drawKind: 'opacity' });
-        addCircle(vx + R * Math.cos(ang), vy + R * Math.sin(ang), 3.0, 1, { fill: '#000000', drawKind: 'opacity' });
+        addCircle(vx + R, vy, 3.0, 22.44, 22.56, { fill: '#000000', drawKind: 'opacity' });
+        addCircle(vx + R * Math.cos(ang), vy + R * Math.sin(ang), 3.0, 22.64, 22.76, {
+          fill: '#000000',
+          drawKind: 'opacity',
+        });
 
-        // Long descending ray (`c1 -> c2`)
-        addLine(b1.right + 32, b1.optCy, b2.left - 32, b2.optCy, 2, '#000000', 2.2);
+        // Long descending diagonal glide (`c1 -> c2`, ~2,200px across `23.95..25.00s`)
+        addLine(b1.right + 32, b1.optCy, b2.left - 32, b2.optCy, 23.95, 25.00, '#000000', 2.2, {
+          easeMode: 'smootherstep',
+        });
 
-        // 3-tier geological strata terrace below `c2` (`10.5px` breathable pitch, `72% / 50% / 28%` width, `3.0 / 2.1 / 1.4px`)
+        // Sequential 3-tier geological strata sedimentation below `c2` (`3.0 / 2.1 / 1.4px`, `25.02..25.52s`)
         const sY1 = Math.round(b2.bottom + 15);
         const sY2 = sY1 + 10.5;
         const sY3 = sY2 + 10.0;
-        addLine(b2.left, sY1, b2.left + Math.round(b2.width * 0.72), sY1, 2, '#000000', 3.0);
-        addLine(b2.left, sY2, b2.left + Math.round(b2.width * 0.50), sY2, 2, '#000000', 2.1);
-        addLine(b2.left, sY3, b2.left + Math.round(b2.width * 0.28), sY3, 2, '#000000', 1.4);
+        addLine(b2.left, sY1, b2.left + Math.round(b2.width * 0.72), sY1, 25.02, 25.24, '#000000', 3.0);
+        addLine(b2.left, sY2, b2.left + Math.round(b2.width * 0.50), sY2, 25.16, 25.38, '#000000', 2.1);
+        addLine(b2.left, sY3, b2.left + Math.round(b2.width * 0.28), sY3, 25.30, 25.52, '#000000', 1.4);
         break;
       }
 
       case 'guillotine-shear': {
-        // 3. Closed crop marks around `c0` + Twin `#FF0000` `2.6px` Guillotine Blades + `20px` cross-T caps + Fault-Step Witness Callouts + `124×13` L-rules
-        addCornerBrackets(b0, 0, 20, '#000000', 2.2);
+        // 3. Stanza 3 (`strikes = [60.00, 62.00, 64.00]`): Clean 10px seam butt-tick gap + symmetric dotted fault-displacement witness hairlines on BOTH chops!
+        addCornerBrackets(b0, 59.91, 60.00, 20, '#000000', 2.2, { dxMag: 12, dyMag: 8, shiftEnd: 60.06 });
 
-        const cutX1 = Math.round((b0.right + b1.left) * 0.5);
-        const cutX2 = Math.round((b1.right + b2.left) * 0.5);
+        const cutX1 = Math.round(b1.left - 62);
+        const cutX2 = Math.round(b2.left - 62);
 
-        const addGuillotineCut = (cutX: number, prevY: number, nextY: number, cIdx: 1 | 2) => {
-          addLine(cutX, 72, cutX, 360, cIdx, '#ff0000', 2.6);
-          addLine(cutX - 10, 72, cutX + 10, 72, cIdx, '#ff0000', 2.2);
-          addLine(cutX - 10, 360, cutX + 10, 360, cIdx, '#ff0000', 2.2);
+        // Seam 1 (`c0 -> cutX1 - 34` at `b0.optCy`): clean 10px white gap before solid incoming butt-tick (`cutX1 - 24 .. cutX1 - 6`)
+        const s1Start = Math.round(b0.right + 44);
+        const s1End = cutX1 - 34;
+        addLine(s1Start, b0.optCy, s1End, b0.optCy, 61.35, 61.88, '#000000', 2.0, {
+          dashArray: '12 7',
+          targetOpacity: 0.82,
+          drawKind: 'clip-x',
+          easeMode: 'smootherstep',
+          clipBounds: { x: s1Start - 2, y: Math.round(b0.optCy - 8), w: Math.max(12, s1End - s1Start + 4), h: 16 },
+        });
+        addLine(cutX1 - 24, b0.optCy, cutX1 - 6, b0.optCy, 61.82, 61.94, '#000000', 2.4);
 
-          // Left dashed witness + solid fault step bar at `prevY`
-          addLine(cutX - 96, prevY, cutX - 28, prevY, cIdx, '#000000', 1.8, {
-            dashArray: '7 6',
-            targetOpacity: 0.78,
-            drawKind: 'clip-x',
-            clipBounds: { x: cutX - 98, y: Math.round(prevY - 8), w: 72, h: 16 },
-          });
-          addLine(cutX - 24, prevY, cutX - 6, prevY, cIdx, '#000000', 2.4);
+        // Guillotine Chop #1 at `cutX1` (`b1.left - 62`) + symmetric vertical dotted fault-displacement witness + co-shearing stub & L-rule
+        addLine(cutX1 - 10, 72, cutX1 + 10, 72, 61.80, 61.88, '#ff0000', 2.2);
+        addLine(cutX1, 72, cutX1, 360, 61.82, 62.00, '#ff0000', 2.6);
+        addLine(cutX1 - 10, 360, cutX1 + 10, 360, 61.96, 62.04, '#ff0000', 2.2);
+        addLine(cutX1 - 6, b0.optCy, cutX1 - 6, b1.optCy, 62.02, 62.34, '#000000', 1.15, {
+          dashArray: '3 4',
+          targetOpacity: 0.46,
+          drawKind: 'opacity',
+        });
+        addLine(cutX1 + 8, b1.optCy, b1.left - 18, b1.optCy, 62.00, 62.26, '#000000', 2.4, {
+          dyFrom: 88,
+          shiftEnd: 62.42,
+          shiftEase: 'quartic-out',
+        });
+        addArchLRule(b1, 62.04, 62.36, 124, 13, 2.2, {
+          dyFrom: 88,
+          shiftEnd: 62.42,
+          shiftEase: 'quartic-out',
+        });
 
-          // Right solid fault step bar + dashed witness at `nextY`
-          addLine(cutX + 6, nextY, cutX + 24, nextY, cIdx, '#000000', 2.4);
-          addLine(cutX + 28, nextY, cutX + 96, nextY, cIdx, '#000000', 1.8, {
-            dashArray: '7 6',
-            targetOpacity: 0.78,
-            drawKind: 'clip-x',
-            clipBounds: { x: cutX + 26, y: Math.round(nextY - 8), w: 72, h: 16 },
-          });
-        };
+        // Seam 2 (`c1 -> cutX2 - 34` at `b1.optCy`): clean 10px white gap before solid incoming butt-tick (`cutX2 - 24 .. cutX2 - 6`)
+        const s2Start = Math.round(b1.right + 32);
+        const s2End = cutX2 - 34;
+        addLine(s2Start, b1.optCy, s2End, b1.optCy, 63.35, 63.88, '#000000', 2.0, {
+          dashArray: '12 7',
+          targetOpacity: 0.82,
+          drawKind: 'clip-x',
+          easeMode: 'smootherstep',
+          clipBounds: { x: s2Start - 2, y: Math.round(b1.optCy - 8), w: Math.max(12, s2End - s2Start + 4), h: 16 },
+        });
+        addLine(cutX2 - 24, b1.optCy, cutX2 - 6, b1.optCy, 63.82, 63.94, '#000000', 2.4);
 
-        addGuillotineCut(cutX1, b0.optCy, b1.optCy, 1);
-        addArchLRule(b1, 1, 124, 13, 2.2);
-
-        addGuillotineCut(cutX2, b1.optCy, b2.optCy, 2);
-        addArchLRule(b2, 2, 124, 13, 2.2);
+        // Guillotine Chop #2 at `cutX2` (`b2.left - 62`) + symmetric vertical dotted fault-displacement witness + co-shearing stub & L-rule
+        addLine(cutX2 - 10, 72, cutX2 + 10, 72, 63.80, 63.88, '#ff0000', 2.2);
+        addLine(cutX2, 72, cutX2, 360, 63.82, 64.00, '#ff0000', 2.6);
+        addLine(cutX2 - 10, 360, cutX2 + 10, 360, 63.96, 64.04, '#ff0000', 2.2);
+        addLine(cutX2 - 6, b1.optCy, cutX2 - 6, b2.optCy, 64.02, 64.36, '#000000', 1.15, {
+          dashArray: '3 4',
+          targetOpacity: 0.46,
+          drawKind: 'opacity',
+        });
+        addLine(cutX2 + 8, b2.optCy, b2.left - 18, b2.optCy, 64.00, 64.28, '#000000', 2.4, {
+          dyFrom: -86,
+          shiftEnd: 64.44,
+          shiftEase: 'quartic-out',
+        });
+        addArchLRule(b2, 64.04, 64.38, 124, 13, 2.2, {
+          dyFrom: -86,
+          shiftEnd: 64.44,
+          shiftEase: 'quartic-out',
+        });
         break;
       }
 
       case 'periphery-canyon': {
-        // 4. Open `26×26` reticles (`5px` center gap) + Dead-Center Aligned Surveying Arcs (`0.0px` vertical error) + Concentric `⊕` (`r=16`, `±24`)
-        const addOpenReticle = (cx: number, cy: number, cIdx: 0 | 1 | 2) => {
+        // 4. Stanza 4 (`strikes = [101.00, 102.50, 105.50]`): Pre-parked reticle (`100.78..101.00`) -> ascending arc -> 1.93s parabolic flight -> `⊕` beacon
+        const addOpenReticle = (cx: number, cy: number, drawStart: number, drawEnd: number) => {
           addPath(
             `M ${cx - 13} ${cy.toFixed(1)} L ${cx - 2.5} ${cy.toFixed(1)} M ${cx + 2.5} ${cy.toFixed(1)} L ${cx + 13} ${cy.toFixed(1)} M ${cx} ${(cy - 13).toFixed(1)} L ${cx} ${(cy - 2.5).toFixed(1)} M ${cx} ${(cy + 2.5).toFixed(1)} L ${cx} ${(cy + 13).toFixed(1)}`,
-            cIdx,
+            drawStart,
+            drawEnd,
             '#000000',
             2.0,
           );
@@ -1402,22 +1557,24 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
 
         const ret0X = b0.left - 38;
         const ret1X = b1.left - 38;
-        addOpenReticle(ret0X, b0.optCy, 0);
-        addOpenReticle(ret1X, b1.optCy, 1);
+        addOpenReticle(ret0X, b0.optCy, 100.78, 101.00);
+        addOpenReticle(ret1X, b1.optCy, 102.40, 102.56);
 
-        // Sub-arc 1 (`c0 -> ret1`, solid `2.2px #000`, landing dead-center at `b1.optCy` with `10px` white air gap before `ret1X - 13`)
+        // Ascending solid Sub-arc 1 (`c0 -> ret1`, `101.90..102.48s`)
         const s1A = b0.right + 30;
         const s1B = ret1X - 23;
         const s1M = (s1A + s1B) * 0.5;
         const s1CtrlY = (b0.optCy + b1.optCy) * 0.5 - 26;
         addPath(
           `M ${s1A.toFixed(1)} ${b0.optCy.toFixed(1)} Q ${s1M.toFixed(1)} ${s1CtrlY.toFixed(1)} ${s1B.toFixed(1)} ${b1.optCy.toFixed(1)}`,
-          1,
+          101.90,
+          102.48,
           '#000000',
           2.2,
+          { easeMode: 'smootherstep' },
         );
 
-        // Sub-arc 2 (`c1 -> ⊕`, dashed `'11 9'` `2.2px #000`, apex ~112..121px, landing `16px` left of `⊕` outer tip at exact `b2.optCy`)
+        // Parabolic Canyon Flight Sub-arc 2 (`c1 -> ⊕`, `1.93s` `clip-x` flight across `103.55..105.48s`)
         const bx = b2.left - 44;
         const by = b2.optCy;
         const s2A = b1.right + 30;
@@ -1425,33 +1582,44 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
         const s2M = (s2A + s2B) * 0.5;
         addPath(
           `M ${s2A.toFixed(1)} ${b1.optCy.toFixed(1)} Q ${s2M.toFixed(1)} 54.0 ${s2B.toFixed(1)} ${by.toFixed(1)}`,
-          2,
+          103.55,
+          105.48,
           '#000000',
           2.2,
           {
             dashArray: '11 9',
             drawKind: 'clip-x',
+            easeMode: 'smootherstep',
             clipBounds: { x: Math.round(s2A - 4), y: 68, w: Math.round(s2B - s2A + 8), h: 296 },
           },
         );
 
-        // Concentric peripheral registration beacon `⊕` (`r=16`, open crosshair `±24`, `6px` center gap, pinhole `r=2.5`)
-        addCircle(bx, by, 16, 2, { stroke: '#000000', strokeWidth: 2.2, drawKind: 'stroke' });
+        // Concentric peripheral registration beacon `⊕` (pinhole -> outer circle -> crosshair)
+        addCircle(bx, by, 2.5, 105.46, 105.54, { fill: '#000000', drawKind: 'opacity' });
+        addCircle(bx, by, 16, 105.48, 105.74, { stroke: '#000000', strokeWidth: 2.2, drawKind: 'stroke' });
         addPath(
           `M ${bx - 24} ${by.toFixed(1)} L ${bx - 6} ${by.toFixed(1)} M ${bx + 6} ${by.toFixed(1)} L ${bx + 24} ${by.toFixed(1)} M ${bx} ${(by - 24).toFixed(1)} L ${bx} ${(by - 6).toFixed(1)} M ${bx} ${(by + 6).toFixed(1)} L ${bx} ${(by + 24).toFixed(1)}`,
-          2,
+          105.52,
+          105.76,
           '#000000',
           2.0,
         );
-        addCircle(bx, by, 2.5, 2, { fill: '#000000', drawKind: 'opacity' });
         break;
       }
 
       case 'retrograde-east-west': {
-        // 5. Reversed `/` Retrograde: `#FF0000` `2.4px` focus brackets + `24×14px` swallowtail arrowheads + collinear horizontal ink-stipple dissolution trail
-        addCornerBrackets(b0, 0, 20, '#ff0000', 2.4);
+        // 5. Stanza 5 (`strikes = [182.00, 184.00, 185.50]`): Red Peripheral Baton-Pass (`189.85..190.52s`) + Outdoor Stipple `0.75s` Wind Drift (`dxFrom: +46`)
+        addCornerBrackets(b0, 181.78, 182.02, 20, '#ff0000', 2.4, {
+          dxMag: 16,
+          dyMag: 10,
+          shiftEnd: 182.16,
+          retractStart: 189.85,
+          retractEnd: 190.52,
+        });
 
-        // Segment A (`East c0 -> Center c1`): `2.2px` solid shaft joining swallowtail notch + `24×14px` swallowtail arrowhead
+        const fastRetract = { retractStart: 189.55, retractEnd: 190.12 } as const;
+
+        // Retrograde Arrow A (`East c0 -> Center c1`): solid shaft (`183.42..183.98s`) + swallowtail head (`183.92..184.02s`)
         const aX0 = b0.left - 34;
         const aY0 = b0.optCy + 6;
         const aTipX = b1.right + 38;
@@ -1459,10 +1627,13 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
         const aLen = Math.hypot(aTipX - aX0, aTipY - aY0) || 1;
         const aNotchX = aTipX - ((aTipX - aX0) / aLen) * 19;
         const aNotchY = aTipY - ((aTipY - aY0) / aLen) * 19;
-        addLine(aX0, aY0, aNotchX, aNotchY, 1, '#000000', 2.2);
-        addFilledArrowHead(aX0, aY0, aTipX, aTipY, 1);
+        addLine(aX0, aY0, aNotchX, aNotchY, 183.42, 183.98, '#000000', 2.2, {
+          easeMode: 'smootherstep',
+          ...fastRetract,
+        });
+        addFilledArrowHead(aX0, aY0, aTipX, aTipY, 183.92, 184.02, fastRetract);
 
-        // Segment B (`Center c1 -> West c2`): `2.2px` progressive dissolution shaft + `24×14px` swallowtail arrowhead
+        // Retrograde Dissolving Arrow B (`Center c1 -> West c2`): dashed `clip-x-rtl` shaft (`184.90..185.48s`) + swallowtail head (`185.42..185.52s`)
         const bX0 = b1.left - 34;
         const bY0 = b1.optCy + 6;
         const bTipX = b2.right + 38;
@@ -1470,53 +1641,78 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
         const bLen = Math.hypot(bTipX - bX0, bTipY - bY0) || 1;
         const bNotchX = bTipX - ((bTipX - bX0) / bLen) * 19;
         const bNotchY = bTipY - ((bTipY - bY0) / bLen) * 19;
-        addLine(bX0, bY0, bNotchX, bNotchY, 2, '#000000', 2.2, {
+        addLine(bX0, bY0, bNotchX, bNotchY, 184.90, 185.48, '#000000', 2.2, {
           dashArray: '32 9 20 11 12 13 6 15',
           drawKind: 'clip-x-rtl',
+          easeMode: 'smootherstep',
           clipBounds: { x: Math.round(bNotchX - 4), y: 68, w: Math.round(bX0 - bNotchX + 8), h: 296 },
+          ...fastRetract,
         });
-        addFilledArrowHead(bX0, bY0, bTipX, bTipY, 2);
+        addFilledArrowHead(bX0, bY0, bTipX, bTipY, 185.42, 185.52, fastRetract);
 
-        // Collinear horizontal ink-stipple dissolution trail left of `c2` (4 horizontal round-cap dashes + 7 scattered carbon stipple dots)
+        // Outdoor-Legible Lithographic Stipple Grains & `0.75s` Post-Impact Wind Drift (`dxFrom: +46`, settles `186.25s`)
         let xCur = b2.left - 28;
         const dashLens = [28, 18, 11, 6];
         const dashGaps = [12, 14, 16, 18];
         const dashSws = [2.2, 1.9, 1.6, 1.4];
         const dashOps = [0.96, 0.90, 0.84, 0.78];
         for (let i = 0; i < dashLens.length; i++) {
+          const idx = i;
+          const t0 = 185.50 + idx * 0.035;
           const xNext = xCur - dashLens[i]!;
-          addLine(xCur, b2.optCy, xNext, b2.optCy, 2, '#000000', dashSws[i]!, {
+          addLine(xCur, b2.optCy, xNext, b2.optCy, t0, t0 + 0.16, '#000000', dashSws[i]!, {
             lineCap: 'round',
             targetOpacity: dashOps[i]!,
+            dxFrom: 46,
+            shiftEnd: t0 + 0.40,
+            ...fastRetract,
           });
           xCur = xNext - dashGaps[i]!;
         }
 
         const dotSpacings = [18, 22, 25, 28, 32, 36, 40];
-        const dotRadii = [2.6, 2.3, 2.1, 1.9, 1.7, 1.5, 1.3];
-        const dotDys = [0, -4, 5, -8, 3, 9, -5];
-        const dotOps = [0.92, 0.84, 0.76, 0.68, 0.60, 0.52, 0.44];
+        const dotRadii = [4.2, 3.7, 3.3, 2.9, 2.5, 2.2, 1.9];
+        const dotDys = [0, -5, 6, -9, 4, 11, -7];
+        const dotOps = [0.95, 0.88, 0.82, 0.75, 0.68, 0.60, 0.52];
         for (let i = 0; i < dotSpacings.length; i++) {
+          const idx = dashLens.length + i;
+          const t0 = 185.50 + idx * 0.035;
           xCur -= dotSpacings[i]!;
           if (xCur < 280) break;
-          addCircle(xCur, b2.optCy + dotDys[i]!, dotRadii[i]!, 2, {
+          addCircle(xCur, b2.optCy + dotDys[i]!, dotRadii[i]!, t0, t0 + 0.16, {
             fill: '#000000',
             targetOpacity: dotOps[i]!,
             drawKind: 'opacity',
+            dxFrom: 46,
+            shiftEnd: t0 + 0.40,
+            ...fastRetract,
           });
         }
         break;
       }
 
       case 'centripetal-v': {
-        // 6. Bold left boundary stop-bar on `c0` + converging guide + 4-word Broken Plinth (`2.8px`) + `24×14px` swallowtail leap `↗` + `196px` Oxford Double Rule
+        // 6. Stanza 6 (`strikes = [240.00, 241.50, 243.50]`, `3.61s` rock-still hold `243.84..247.45s`): Early chamfer -> `0.28s` 4-Eojeol Broken Plinth -> Zero-Gap Colophon Handoff
+        const clearCenterRetract = { retractStart: 247.45, retractEnd: 247.92 } as const;
+        const handoffRetract = { retractStart: 247.45, retractEnd: 248.12 } as const;
+
         const stopX = b0.left - 24;
-        addLine(stopX, b0.optTop - 4, stopX, b0.optBottom + 4, 0, '#000000', 3.4, { lineCap: 'square' });
-        addLine(stopX - 12, b0.optCy, stopX, b0.optCy, 0, '#000000', 2.0);
+        addLine(stopX - 12, b0.optCy, stopX, b0.optCy, 239.32, 239.68, '#000000', 2.0, {
+          easeMode: 'smootherstep',
+          ...clearCenterRetract,
+        });
+        addLine(stopX, b0.optTop - 4, stopX, b0.optBottom + 4, 239.46, 240.00, '#000000', 3.4, {
+          lineCap: 'square',
+          easeMode: 'smootherstep',
+          ...clearCenterRetract,
+        });
 
-        addLine(b0.right + 32, b0.optCy + 8, b1.left - 32, b1.optCy - 8, 1, '#000000', 2.0);
+        addLine(b0.right + 32, b0.optCy + 8, b1.left - 32, b1.optCy - 8, 240.95, 241.50, '#000000', 2.0, {
+          easeMode: 'smootherstep',
+          ...clearCenterRetract,
+        });
 
-        // 4-eojeol proportional Broken Plinth (`20% / 24% / 20% / 26%` with three crisp `20px` fractures, `2.8px #000`)
+        // 4-eojeol Broken Plinth on deliberate `0.28s` steps (`241.50, 241.78, 242.06, 242.34 -> settles 242.58s`)
         const pedY = Math.min(358, Math.max(Math.ceil(b1.bottom + 15.5), Math.round(b1.optBottom + 16)));
         const fracGap = 20;
         const usable = Math.max(80, b1.width - fracGap * 3);
@@ -1524,11 +1720,11 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
         let curX = b1.left;
         for (let seg = 0; seg < 4; seg++) {
           const segW = seg < 3 ? Math.round(usable * ratios[seg]!) : b1.right - curX;
-          addLine(curX, pedY, curX + segW, pedY, 1, '#000000', 2.8);
+          addLine(curX, pedY, curX + segW, pedY, 241.50 + seg * 0.28, 241.74 + seg * 0.28, '#000000', 2.8, clearCenterRetract);
           curX += segW + fracGap;
         }
 
-        // Ascending re-questioning leap vector (`↗`) + `24×14px` swallowtail arrowhead
+        // Ascending re-questioning leap vector (`↗`, `242.82..243.48s`) + `24×14px` swallowtail arrowhead (`243.42..243.52s`)
         const lX0 = b1.right + 32;
         const lY0 = b1.optCy - 8;
         const lTipX = b2.left - 36;
@@ -1536,14 +1732,17 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
         const lLen = Math.hypot(lTipX - lX0, lTipY - lY0) || 1;
         const lNotchX = lTipX - ((lTipX - lX0) / lLen) * 19;
         const lNotchY = lTipY - ((lTipY - lY0) / lLen) * 19;
-        addLine(lX0, lY0, lNotchX, lNotchY, 2, '#000000', 2.2);
-        addFilledArrowHead(lX0, lY0, lTipX, lTipY, 2);
+        addLine(lX0, lY0, lNotchX, lNotchY, 242.82, 243.48, '#000000', 2.2, {
+          easeMode: 'smootherstep',
+          ...clearCenterRetract,
+        });
+        addFilledArrowHead(lX0, lY0, lTipX, lTipY, 243.42, 243.52, clearCenterRetract);
 
-        // `196px` Fine-Press Oxford Double Rule above `c2` (upper `3.4px` + `6px` clear white gap + lower `1.4px`)
+        // `196px` Fine-Press Oxford Double Rule above `c2` (settles `243.84s` -> `3.61s` hold; lap-dissolves `247.45..248.12s` into `COLOPHON.stampAt = 248.00s`!)
         const oxLowerY = Math.round(b2.top - 17);
         const oxUpperY = oxLowerY - 8;
-        addLine(b2.left, oxUpperY, b2.left + 196, oxUpperY, 2, '#000000', 3.4);
-        addLine(b2.left, oxLowerY, b2.left + 196, oxLowerY, 2, '#000000', 1.4);
+        addLine(b2.left, oxUpperY, b2.left + 196, oxUpperY, 243.52, 243.78, '#000000', 3.4, handoffRetract);
+        addLine(b2.left, oxLowerY, b2.left + 196, oxLowerY, 243.60, 243.84, '#000000', 1.4, handoffRetract);
         break;
       }
     }
@@ -1680,9 +1879,7 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
     document.fonts.ready.then(() => {
       fontsLoadedFlag = true;
       layoutEssaySlates();
-      if (lastRenderedActiveSlateIdx >= 0) {
-        renderEssaySlates(lastRenderedMasterT, lastRenderedActiveSlateIdx);
-      }
+      renderEssaySlates(lastRenderedMasterT, lastRenderedActiveSlateIdx);
     });
   }
 
@@ -1988,75 +2185,80 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
   const x78_0 = getInnerFocusX(78.0);
   const x149_6 = getInnerFocusX(149.6);
   const x150_0 = getInnerFocusX(150.0);
+  const x198_98 = getInnerFocusX(198.98);
 
-  // Round 3 Zero-Lag Step-Hold Studio 1:1 Choreography (`>= 1.45s` motionless reading dwells across all 18 clauses):
+  // v4.1 Round 2 Ride-the-Line `18 / 18` Live-Witness Studio `1:1` Choreography (`>= 0.04s` pre-strike arrival + `>= 1.00s` motionless dwell):
+  // Indexed by `s = tM >= 238.98 ? tM - 240.0 : tM + 16.0` (`s ∈ [-1.02, 24.45]`).
   const BOOKEND_FOCUS_PTS: readonly (readonly [number, number])[] = [
-    // Slate 6 (`strikes s=[0.50, 1.50, 3.50]`, `retract s=[6.65..7.10]`):
-    [0.0, 1220],
-    [0.4, 1365],
-    [2.0, 1365],
-    [2.55, 2960],
-    [4.05, 2960],
-    [4.65, 5170],
-    [7.1, 5170],
-    // Colophon (`stamp s=8.50`, `retract s=[13.70..14.20]`):
-    [8.2, 3240],
+    // Slate 6 (`sStrikes = [0.00, 1.50, 3.50]`, `sRetract = [7.45..8.12]`):
+    [-1.02, x198_98], // tM = 238.98 (washEnd === 1.0000)
+    [-0.70, 1365], // tM = 239.30 (pre-parked BEFORE chamfer lead-in at 239.32)
+    [1.02, 1365], // c0 dwell 1.02s
+    [1.46, 2960], // ride converging guide -> arrive 0.04s before c1 (241.50)
+    [2.84, 2960], // c1 dwell 1.34s (watches 0.28s 4-eojeol Broken Plinth stepping)
+    [3.46, 5170], // ride ascending leap -> arrive 0.04s before c2 (243.50)
+    [7.45, 5170], // c2 dwell 3.95s (3.61s full-stanza rock-still hold 243.84..247.45s)
+    // Colophon (`sStamp = 8.00`, `sRetract = [13.70..14.20]`):
+    [7.96, 3240], // arrive 0.04s before Colophon stamp (248.00)
     [14.2, 3240],
-    // Slate 1 (`strikes s=[16.50, 18.00, 19.50]`, `retract s=[23.10..23.55]`):
-    [15.6, 1140],
-    [18.0, 1140],
-    [18.5, 3100],
-    [20.0, 3100],
-    [20.55, 5260],
-    [23.55, 5260],
-    [24.0, 1220],
+    // Slate 1 (`sStrikes = [16.50, 18.00, 19.50]`, `sRetract = [24.10..24.95]`):
+    [15.6, 1140], // wrapStep at s=16.00 === 0.00 px/f
+    [17.52, 1140], // c0 dwell 1.02s
+    [17.96, 3100], // ride Mid-12 rail -> arrive 0.04s before c1 (2.00)
+    [19.02, 3100], // c1 dwell 1.02s
+    [19.46, 5260], // ride Mid-23 rail -> arrive 0.04s before c2 (3.50)
+    [24.1, 5260], // c2 dwell 4.60s (through retractStart = 8.10s)
+    [24.45, 1220], // tM = 8.10 -> 8.45 while washStart === 1.0000 (`721 px/f <= 800`, 0px seam to Act I.1)
   ];
 
-  // Slate 2 (`21.00..29.00s`, `strikes=[21.50, 22.00, 24.00]`, `retract=27.85..28.30`):
+  // Slate 2 (`21.00..29.00s`, `strikes = [21.50, 23.00, 25.00]`, `retract = [28.60..29.45]`):
   const SLATE2_FOCUS_PTS: readonly (readonly [number, number])[] = [
     [21.0, 3480],
-    [21.4, 960],
-    [23.0, 960],
-    [23.55, 2480],
-    [25.05, 2480],
-    [25.6, 5440],
-    [28.3, 5440],
+    [21.21, 960], // pre-parked BEFORE incident ray at 21.22 (`750 px/f <= 800`)
+    [22.52, 960],
+    [22.96, 2480],
+    [24.02, 2480],
+    [24.96, 5440],
+    [28.6, 5440],
     [29.0, 3480],
   ];
 
-  // Slate 3 (`59.60..67.60s`, `strikes=[60.00, 62.00, 62.50]`, `retract=66.45..66.90`):
+  // Slate 3 (`59.60..67.60s`, `strikes = [60.00, 62.00, 64.00]`, `retract = [67.20..68.50]`):
+  // Park `c1` at `2820` & `c2` at `5320` so proximal Red Guillotine Blades (`cutX1 = b1.left-62`, `cutX2 = b2.left-62`),
+  // incoming seam tips, AND full clauses sit cleanly inside the `1:1` viewport with `0` clipping!
   const SLATE3_FOCUS_PTS: readonly (readonly [number, number])[] = [
     [59.6, x43_6],
-    [59.92, 1050],
-    [61.5, 1050],
-    [61.98, 2880],
-    [63.5, 2880],
-    [64.08, 5300],
-    [66.9, 5300],
+    [59.9, 1050], // pre-parked BEFORE crop-marks at 59.91 (`772 px/f <= 800`)
+    [61.36, 1050],
+    [61.96, 2820],
+    [63.36, 2820],
+    [63.96, 5320],
+    [67.2, 5320],
     [67.6, x43_6],
   ];
 
-  // Slate 4 (`100.55..110.00s`, `strikes=[101.00, 102.00, 104.50]`, `retract=108.65..109.10`):
+  // Slate 4 (`100.55..110.00s`, `strikes = [101.00, 102.50, 105.50]`, `retract = [109.35..110.48]`):
+  // Stay latched on `c2` (`5480`) through `109.58s` (`0.23s` into retract) so `c2`'s period `.` is never grazed at `100%` ink!
   const SLATE4_FOCUS_PTS: readonly (readonly [number, number])[] = [
     [100.55, x76_55],
-    [100.92, 960],
-    [102.5, 960],
-    [103.05, 2520],
-    [104.55, 2520],
-    [105.3, 5540],
-    [109.1, 5540],
+    [100.77, 960], // pre-parked BEFORE reticle at 100.78 (`708 px/f <= 800`)
+    [102.0, 960],
+    [102.46, 2520],
+    [103.82, 2520],
+    [105.46, 5480],
+    [109.58, 5480],
     [110.0, x78_0],
   ];
 
-  // Slate 5 (`181.60..190.00s`, RETROGRADE `East c0 -> Center c1 -> West c2`, `strikes=[182.00, 184.00, 185.00]`, `retract=188.80..189.25`):
+  // Slate 5 (`181.60..190.00s`, RETROGRADE `East c0 -> Center c1 -> West c2`, `strikes = [182.00, 184.00, 185.50]`, `retract = [189.55..190.52]`):
   const SLATE5_FOCUS_PTS: readonly (readonly [number, number])[] = [
     [181.6, x149_6],
-    [181.92, 5420],
-    [183.5, 5420],
-    [184.0, 3500],
-    [185.55, 3500],
-    [186.15, 1000],
-    [189.25, 1000],
+    [181.77, 5420], // pre-parked BEFORE `#ff0000` brackets at 181.78 (`777 px/f <= 800`)
+    [183.44, 5420],
+    [183.96, 3500],
+    [185.0, 3500],
+    [185.46, 980],
+    [189.55, 980],
     [190.0, x150_0],
   ];
 
@@ -2064,9 +2266,10 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
     const mapped = mapMasterToInnerClock(tMasterRaw);
     const tM = mapped.tMaster;
     const slate6Start = SLATES[SLATES.length - 1]!.mStart; // 240.0
-    const slate1End = SLATES[0]!.mEnd; // 8.0
-    if (tM >= slate6Start || tM < slate1End) {
-      const s = tM >= slate6Start ? tM - slate6Start : tM + (DURATION - slate6Start);
+    const slate6LeadIn = 238.98;
+    const slate1ReturnEnd = 8.45;
+    if (tM >= slate6LeadIn || tM < slate1ReturnEnd) {
+      const s = tM >= slate6LeadIn ? tM - slate6Start : tM + (DURATION - slate6Start);
       return evalStepHoldWaypoints(s, BOOKEND_FOCUS_PTS);
     }
     switch (mapped.activeSlateIdx) {
@@ -2088,6 +2291,7 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
     for (const item of st.apparatusItems) {
       item.el.style.opacity = '0';
       item.el.style.visibility = 'hidden';
+      item.el.style.transform = '';
       item.el.setAttribute('stroke-dashoffset', '0');
       if (item.drawKind === 'stroke') {
         item.el.removeAttribute('stroke-dasharray');
@@ -2097,7 +2301,7 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
     }
   };
 
-  function renderEssaySlates(tMaster: number, activeSlateIdx: number): boolean {
+  function renderEssaySlates(tMaster: number, _activeSlateIdx: number): boolean {
     if (
       !slateLayoutMeasured ||
       (!slateLayoutPostFont && (fontsLoadedFlag || (typeof document !== 'undefined' && document.fonts?.status === 'loaded')))
@@ -2105,7 +2309,22 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
       layoutEssaySlates();
     }
 
-    if (activeSlateIdx < 0) {
+    // True Overlap Cross-Dissolve: evaluate all slates by timestamp (including `tMaster >= mEnd` lap-dissolve tails
+    // while `.stage-fade` lifts `1.0 -> 0.0`, and Slate 6's `239.32s` blizzard chamfer entry) without modifying inner 6,000f!
+    const isColophonActive = tMaster >= COLOPHON.stampAt && tMaster < COLOPHON.retractEnd;
+    let anySlateActive = isColophonActive;
+    if (!anySlateActive) {
+      for (let k = 0; k < SLATES.length; k++) {
+        const sl = SLATES[k]!;
+        const sStart = sl.id === 'slate-6' ? 239.32 : sl.mStart;
+        if (tMaster >= sStart && tMaster < sl.retractEnd) {
+          anySlateActive = true;
+          break;
+        }
+      }
+    }
+
+    if (!anySlateActive) {
       if (lastSlateLayerVisible) {
         essaySlateLayer.style.opacity = '0';
         essaySlateLayer.style.visibility = 'hidden';
@@ -2148,7 +2367,8 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
     for (let k = 0; k < stanzaDoms.length; k++) {
       const st = stanzaDoms[k]!;
       const sl = SLATES[k]!;
-      const isCurrent = k === activeSlateIdx && tMaster >= sl.strikeTimes[0] && tMaster < sl.retractEnd;
+      const sStart = sl.id === 'slate-6' ? 239.32 : sl.mStart;
+      const isCurrent = tMaster >= sStart && tMaster < sl.retractEnd;
       if (!isCurrent) {
         st.groupEl.style.opacity = '0';
         st.groupEl.style.visibility = 'hidden';
@@ -2167,7 +2387,15 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
 
       for (let c = 0; c < 3; c++) {
         const cw = st.clauseWraps[c]!;
-        const env = evalStampEnvelope(tMaster, sl.strikeTimes[c]!, sl.retractStart, sl.retractEnd);
+        const cSpec = sl.clauseSpecs[c]!;
+        const env = evalClauseEnvelope(
+          tMaster,
+          sl.strikeTimes[c]!,
+          cSpec.retractStart ?? sl.retractStart,
+          cSpec.retractEnd ?? sl.retractEnd,
+          cSpec.yStartPx,
+          cSpec.moveDurSec,
+        );
         if (env.opacity <= 0.0005) {
           cw.style.opacity = '0';
           cw.style.visibility = 'hidden';
@@ -2177,21 +2405,30 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
           cw.style.visibility = 'visible';
           cw.style.opacity = env.opacity >= 0.9999 ? '1' : env.opacity.toFixed(4);
           cw.style.transform =
-            env.settled || env.yOff <= 0.005 ? 'none' : `translateY(${env.yOff.toFixed(2)}px)`;
+            env.settled || Math.abs(env.yOff) <= 0.005 ? 'none' : `translateY(${env.yOff.toFixed(2)}px)`;
         }
       }
 
       for (const item of st.apparatusItems) {
-        const aEnv = evalApparatusEnvelope(
+        const aEnv = evalApparatusWindowEnvelope(
           tMaster,
-          sl.strikeTimes[item.clauseIdx]!,
-          sl.retractStart,
-          sl.retractEnd,
-          item.targetOpacity,
+          item.drawStart,
+          item.drawEnd,
+          item.retractStart,
+          item.retractEnd,
+          {
+            targetOpacity: item.targetOpacity,
+            easeMode: item.easeMode,
+            dxFrom: item.dxFrom,
+            dyFrom: item.dyFrom,
+            shiftEnd: item.shiftEnd,
+            shiftEase: item.shiftEase,
+          },
         );
         if (aEnv.opacity <= 0.0005) {
           item.el.style.opacity = '0';
           item.el.style.visibility = 'hidden';
+          item.el.style.transform = '';
           item.el.setAttribute('stroke-dashoffset', '0');
           if (item.drawKind === 'stroke') {
             item.el.removeAttribute('stroke-dasharray');
@@ -2201,10 +2438,16 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
         } else {
           hasVisibleInk = true;
           item.el.style.visibility = 'visible';
-          if (aEnv.settled && tMaster < sl.retractStart) {
+          if (aEnv.settled && tMaster < item.retractStart) {
             item.el.style.opacity = item.targetOpacity >= 0.9999 ? '1' : String(item.targetOpacity);
           } else {
             item.el.style.opacity = aEnv.opacity >= 0.9999 ? '1' : aEnv.opacity.toFixed(4);
+          }
+
+          if (aEnv.settled || (Math.abs(aEnv.dx) <= 0.005 && Math.abs(aEnv.dy) <= 0.005)) {
+            item.el.style.transform = '';
+          } else {
+            item.el.style.transform = `translate(${aEnv.dx.toFixed(2)}px, ${aEnv.dy.toFixed(2)}px)`;
           }
 
           if (item.drawKind === 'stroke') {
@@ -2240,10 +2483,9 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
       }
     }
 
-    const colEnv =
-      activeSlateIdx === SLATES.length - 1
-        ? evalStampEnvelope(tMaster, COLOPHON.stampAt, COLOPHON.retractStart, COLOPHON.retractEnd)
-        : { opacity: 0, yOff: 0, settled: true };
+    const colEnv = isColophonActive
+      ? evalStampEnvelope(tMaster, COLOPHON.stampAt, COLOPHON.retractStart, COLOPHON.retractEnd)
+      : { opacity: 0, yOff: 0, settled: true };
     if (colEnv.opacity <= 0.0005) {
       colophonLayer.style.opacity = '0';
       colophonLayer.style.visibility = 'hidden';
@@ -2264,14 +2506,14 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
       colophonLayer.style.visibility = 'visible';
       const opStr = colEnv.opacity >= 0.9999 ? '1' : colEnv.opacity.toFixed(4);
       const trStr =
-        colEnv.settled || colEnv.yOff <= 0.005 ? 'none' : `translateY(${colEnv.yOff.toFixed(2)}px)`;
+        colEnv.settled || Math.abs(colEnv.yOff) <= 0.005 ? 'none' : `translateY(${colEnv.yOff.toFixed(2)}px)`;
       for (const cb of colophonBlocks) {
         cb.style.visibility = 'visible';
         cb.style.opacity = opStr;
         cb.style.transform = trStr;
       }
 
-      // 0.65s smootherstep outward wing rule extension (`248.55..249.20s`), then pure `transform: none` (`0 LSB`) through `253.70s`!
+      // 1.35s ceremonial quintic smootherstep wing rule unfurl (`248.10..249.45s`), outer `⊕` fade (`249.15..249.45s`), then `4.25s` `0 LSB` lock!
       if (tMaster < COLOPHON.wingStart) {
         for (const cr of colophonRules) cr.style.transform = 'scaleX(0)';
         for (const reg of colophonRegs) reg.style.opacity = '0';
@@ -2279,7 +2521,7 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
         const sxR = smootherstep(COLOPHON.wingStart, COLOPHON.wingEnd, tMaster);
         const ruleTr = `scaleX(${sxR.toFixed(4)})`;
         for (const cr of colophonRules) cr.style.transform = ruleTr;
-        const regOp = smootherstep(COLOPHON.wingEnd - 0.25, COLOPHON.wingEnd, tMaster);
+        const regOp = smootherstep(COLOPHON.wingEnd - 0.30, COLOPHON.wingEnd, tMaster);
         const regOpStr = regOp >= 0.9999 ? '1' : regOp.toFixed(4);
         for (const reg of colophonRegs) reg.style.opacity = regOpStr;
       } else {

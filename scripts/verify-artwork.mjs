@@ -63,9 +63,10 @@ const SLATES_SPEC = [
     mStart: 0.0,
     mEnd: 8.0,
     dur: 8.0,
-    retractStart: 7.1,
-    retractEnd: 7.55,
+    retractStart: 8.1,
+    retractEnd: 8.95,
     strikes: [0.5, 2.0, 3.5],
+    moveDurs: [0.24, 0.24, 0.24],
     clauses: [
       '정답이 매끄러워질수록',
       '머뭇거리던 기억의 모서리는 깎이고,',
@@ -80,9 +81,10 @@ const SLATES_SPEC = [
     mStart: 21.0,
     mEnd: 29.0,
     dur: 8.0,
-    retractStart: 27.85,
-    retractEnd: 28.3,
-    strikes: [21.5, 22.0, 24.0],
+    retractStart: 28.6,
+    retractEnd: 29.45,
+    strikes: [21.5, 23.0, 25.0],
+    moveDurs: [0.24, 0.24, 0.26],
     clauses: [
       '물음의 각도를 비스듬히 꺾자',
       '익숙한 대답의 바깥을 가로질러',
@@ -97,9 +99,10 @@ const SLATES_SPEC = [
     mStart: 59.6,
     mEnd: 67.6,
     dur: 8.0,
-    retractStart: 66.45,
-    retractEnd: 66.9,
-    strikes: [60.0, 62.0, 62.5],
+    retractStart: 67.2,
+    retractEnd: 68.5,
+    strikes: [60.0, 62.0, 64.0],
+    moveDurs: [0.24, 0.42, 0.44],
     clauses: [
       '닫힌 문단은 시선을 한 줄로 묶는다.',
       '완결된 지면의 이음매를 갈라',
@@ -114,9 +117,10 @@ const SLATES_SPEC = [
     mStart: 100.55,
     mEnd: 110.0,
     dur: 9.45,
-    retractStart: 108.65,
-    retractEnd: 109.1,
-    strikes: [101.0, 102.0, 104.5],
+    retractStart: 109.35,
+    retractEnd: 110.48,
+    strikes: [101.0, 102.5, 105.5],
+    moveDurs: [0.24, 0.26, 0.24],
     clauses: [
       '평면의 기록은 거니는 시공간이 되고,',
       '가장 멀리 밀려난 희미한 조각마저',
@@ -131,9 +135,10 @@ const SLATES_SPEC = [
     mStart: 181.6,
     mEnd: 190.0,
     dur: 8.4,
-    retractStart: 188.8,
-    retractEnd: 189.25,
-    strikes: [182.0, 184.0, 185.0],
+    retractStart: 189.55,
+    retractEnd: 190.52,
+    strikes: [182.0, 184.0, 185.5],
+    moveDurs: [0.24, 0.24, 0.24],
     clauses: [
       '가장자리의 한 구절에 눈길이 멈추면,',
       '애초에 품었던 목적은 허물어져',
@@ -148,9 +153,10 @@ const SLATES_SPEC = [
     mStart: 240.0,
     mEnd: 256.0,
     dur: 16.0,
-    retractStart: 246.65,
-    retractEnd: 247.1,
-    strikes: [240.5, 241.5, 243.5],
+    retractStart: 247.45,
+    retractEnd: 248.12,
+    strikes: [240.0, 241.5, 243.5],
+    moveDurs: [0.24, 0.24, 0.28],
     clauses: [
       '평균의 바깥에는 답으로 닿지 못한다.',
       '끝내 남겨진 파편 위에서',
@@ -163,11 +169,13 @@ const COLOPHON_SPEC = {
   titleKo: '정렬과 사선',
   titleEn: 'ALIGNED / SKEWED',
   year: '2026',
-  stampAt: 248.5,
-  wingEnd: 249.1,
-  holdA: 249.5,
-  holdB: 250.5,
+  stampAt: 248.0,
+  wingEnd: 249.45,
+  holdA: 249.8,
+  holdB: 250.8,
   stillT: 251.0,
+  retractStart: 253.7,
+  retractEnd: 254.2,
 };
 
 function mapInnerToMaster(tInner) {
@@ -792,7 +800,7 @@ async function main() {
     const canyonRgb = [rgainMeanBuf[canyonOff], rgainMeanBuf[canyonOff + 1], rgainMeanBuf[canyonOff + 2]];
 
     // Capture rgain=0.90 frames for G9 slate & colophon white-point check while rgainPage is open!
-    const rgainSlate1Buf = await captureRgbAt(rgainPage, 5.0);
+    const rgainSlate1Buf = await captureRgbAt(rgainPage, 5.5);
     const rgainColophonBuf = await captureRgbAt(rgainPage, COLOPHON_SPEC.stillT);
     await rgainPage.close();
 
@@ -1163,7 +1171,7 @@ async function main() {
     // -------------------------------------------------------------------------
     console.log(` [G8] ${TOTAL_FRAMES.toLocaleString('en-US')}프레임(0..${TOTAL_FRAMES - 1}) 전수 운동학 연속성 스캔 및 콜드 웹폰트·60fps 계측 중...`);
 
-    const kinematicScan = await page.evaluate((totalFrames) => {
+    const kinematicScan = await page.evaluate(({ totalFrames, slates, colSpec }) => {
       const dt = 1 / 30;
       const fragEls = Array.from(document.querySelectorAll('.frag'));
       const cardEls = Array.from(document.querySelectorAll('.monolith-card'));
@@ -1197,7 +1205,7 @@ async function main() {
       let cardZFlips = 0;
       let maxMainFocusStep = 0;
       let maxVisibleSlateFocusStep = 0;
-      let maxBlankFocusStep = 0;
+      let maxSlateFocusStep = 0;
       const sampleErrors = [];
 
       const M = window.mapInnerToMaster;
@@ -1208,12 +1216,17 @@ async function main() {
       const g2CardStart = M(171.4);
       const g2CardEnd = M(199.5);
 
-      const stageRoot = document.querySelector('.motion-stage');
       const fadeEl = document.querySelector('.stage-fade');
       const focusFn = window.getFocusX || (() => 3240);
       let prevFocus = focusFn(0);
       let prevWashOp = 1.0;
-      let prevBlank = true;
+
+      const isVisibleSlateInterval = (tSec) => {
+        for (const sl of slates) {
+          if (tSec >= sl.strikes[0] && tSec <= sl.retractStart) return true;
+        }
+        return tSec >= colSpec.stampAt && tSec <= colSpec.retractEnd;
+      };
 
       const parseTranslate = (tr) => {
         if (!tr || tr.startsWith('translate3d(-9999')) return null;
@@ -1233,21 +1246,18 @@ async function main() {
 
         const curFocus = focusFn(t);
         const curWashOp = fadeEl ? parseFloat(fadeEl.style.opacity || '0') : 0;
-        const curBlank = stageRoot?.dataset.blankWhite === '1';
         if (f > 0) {
           const df = Math.abs(curFocus - prevFocus);
-          if (curBlank && prevBlank) {
-            if (df > maxBlankFocusStep) maxBlankFocusStep = df;
-          } else {
+          if (curWashOp < 0.999 && prevWashOp < 0.999) {
+            if (df > maxMainFocusStep) maxMainFocusStep = df;
+          } else if (isVisibleSlateInterval(t)) {
             if (df > maxVisibleSlateFocusStep) maxVisibleSlateFocusStep = df;
-          }
-          if (curWashOp < 0.999 && prevWashOp < 0.999 && df > maxMainFocusStep) {
-            maxMainFocusStep = df;
+          } else {
+            if (df > maxSlateFocusStep) maxSlateFocusStep = df;
           }
         }
         prevFocus = curFocus;
         prevWashOp = curWashOp;
-        prevBlank = curBlank;
 
         const stageVis = Math.max(0, 1 - curWashOp);
         if (curWashOp >= 0.999) {
@@ -1370,7 +1380,7 @@ async function main() {
 
       // Check loop wrap step `f = 7679 -> f = 0`
       const wrapStep = Math.abs(focusFn(0) - prevFocus);
-      if (wrapStep > maxBlankFocusStep) maxBlankFocusStep = wrapStep;
+      if (wrapStep > maxSlateFocusStep) maxSlateFocusStep = wrapStep;
 
       return {
         chatterReversals,
@@ -1379,11 +1389,11 @@ async function main() {
         cardZFlips,
         maxMainFocusStep,
         maxVisibleSlateFocusStep,
-        maxBlankFocusStep,
+        maxSlateFocusStep,
         wrapStep,
         sampleErrors,
       };
-    }, TOTAL_FRAMES);
+    }, { totalFrames: TOTAL_FRAMES, slates: SLATES_SPEC, colSpec: COLOPHON_SPEC });
 
     // G8.2: Cold Network (`.woff2` delayed `150ms`) Studio History Rewind & `60fps` Benchmark
     const studioCtx = await browser.newContext({
@@ -1470,8 +1480,8 @@ async function main() {
       kinematicScan.opacityJumps === 0 &&
       kinematicScan.cardZFlips === 0 &&
       kinematicScan.maxMainFocusStep <= 12.0 &&
-      kinematicScan.maxVisibleSlateFocusStep <= 360.0 &&
-      kinematicScan.maxBlankFocusStep <= 900.0 &&
+      kinematicScan.maxVisibleSlateFocusStep <= 380.0 &&
+      kinematicScan.maxSlateFocusStep <= 800.0 &&
       kinematicScan.wrapStep <= 12.0;
 
     const g8StudioOk =
@@ -1487,7 +1497,7 @@ async function main() {
     gates.push({
       id: `G8 (${TOTAL_FRAMES}f 운동학·콜드폰트·60fps)`,
       passed: g8KinematicOk && g8StudioOk,
-      detail: `진동=${kinematicScan.chatterReversals} · max|Δop|=${kinematicScan.maxFragDeltaOp.toFixed(3)} · 카드팝업=${kinematicScan.cardZFlips} · focusStep(본편=${kinematicScan.maxMainFocusStep.toFixed(2)}/가시슬레이트=${kinematicScan.maxVisibleSlateFocusStep.toFixed(1)}/순백선행=${kinematicScan.maxBlankFocusStep.toFixed(1)}/루프=${kinematicScan.wrapStep.toFixed(2)}px/f) · 콜드폰트되감기=${studioBench.wrapStepPx.toFixed(2)}px(오차 ${studioBench.seamErrorPx.toFixed(3)}px) · 스튜디오=${studioBench.helixAvgMs.toFixed(2)}/${studioBench.sphereAvgMs.toFixed(2)}ms`,
+      detail: `진동=${kinematicScan.chatterReversals} · max|Δop|=${kinematicScan.maxFragDeltaOp.toFixed(3)} · 카드팝업=${kinematicScan.cardZFlips} · focusStep(본편=${kinematicScan.maxMainFocusStep.toFixed(2)}/가시슬레이트=${kinematicScan.maxVisibleSlateFocusStep.toFixed(1)}/순백선행=${kinematicScan.maxSlateFocusStep.toFixed(1)}/루프=${kinematicScan.wrapStep.toFixed(2)}px/f) · 콜드폰트되감기=${studioBench.wrapStepPx.toFixed(2)}px(오차 ${studioBench.seamErrorPx.toFixed(3)}px) · 스튜디오=${studioBench.helixAvgMs.toFixed(2)}/${studioBench.sphereAvgMs.toFixed(2)}ms`,
     });
 
     // -------------------------------------------------------------------------
@@ -1527,7 +1537,7 @@ async function main() {
     const g9BleedFailures = [];
     let g9MinMaskedWhite255 = 100;
     for (const sl of SLATES_SPEC) {
-      const tHold = sl.retractStart - 1.5;
+      const tHold = Number((sl.retractStart - 1.5).toFixed(4));
       await page.evaluate((sec) => {
         window.renderAt(sec);
       }, tHold);
@@ -1559,7 +1569,7 @@ async function main() {
     const g9ZoneFailures = [];
     const slateHoldRgb = new Map();
     for (const sl of SLATES_SPEC) {
-      const tHold = sl.retractStart - 1.5;
+      const tHold = Number((sl.retractStart - 1.5).toFixed(4));
       const rgb = await captureRgbAt(page, tHold);
       slateHoldRgb.set(sl.id, rgb);
       const z = analyzeThreeZones(rgb);
@@ -1613,8 +1623,8 @@ async function main() {
     let g9RockChangedPx = 0;
     const g9RockFailures = [];
     for (const sl of SLATES_SPEC) {
-      const bufA = await captureRgbAt(page, sl.retractStart - 2.0);
-      const bufB = await captureRgbAt(page, sl.retractStart - 1.0);
+      const bufA = await captureRgbAt(page, Number((sl.retractStart - 2.0).toFixed(4)));
+      const bufB = await captureRgbAt(page, Number((sl.retractStart - 1.0).toFixed(4)));
       const maxD = maxAbsDiffBuffers(bufA, bufB);
       const chPx = countChangedPixels(bufA, bufB, 1, 0, STAGE_W);
       if (maxD > g9RockMaxDiff) g9RockMaxDiff = maxD;
@@ -1635,7 +1645,7 @@ async function main() {
     const g9RockStillOk = g9RockFailures.length === 0;
 
     // 9.5, 9.6 & 9.9 Safe Envelope, Single-Line, Zero Text/SVG Collisions, Concrete Poetics 6-Stanza Anti-Monotony Topology,
-    //                Mirror-Symmetric Roman Serif Colophon, Step-Hold `18/18` Motionless Dwell (`>= 1.1s`) & Zero Visible Reverse!
+    //                Mirror-Symmetric Roman Serif Colophon, Causal Lead-in Active (`12/12`), & Live Strike Witness (`18/18` + `>= 1.00s` dwell)!
     const g9LayoutAndStyle = await page.evaluate(
       ({ slates, colSpec }) => {
         const envelopeViolations = [];
@@ -1646,6 +1656,7 @@ async function main() {
         const verbatimViolations = [];
         const topologyViolations = [];
         const trackingViolations = [];
+        const causalLeadInViolations = [];
         const svgCounts = [];
         const typoCombos = new Set();
 
@@ -1657,6 +1668,8 @@ async function main() {
         let maxRight = -Infinity;
         let clausesChecked = 0;
         let trackedCount = 0;
+        let liveWitnessCount = 0;
+        let causalLeadInCount = 0;
         let maxTrackingDist = 0;
         let minDwellSec = Infinity;
         let visibleReverseCount = 0;
@@ -1711,7 +1724,7 @@ async function main() {
 
         for (let sIdx = 0; sIdx < slates.length; sIdx++) {
           const sl = slates[sIdx];
-          const tHold = sl.retractStart - 1.5;
+          const tHold = Number((sl.retractStart - 1.5).toFixed(4));
           window.renderAt(tHold);
 
           const groupEl = document.querySelector(`.slate-stanza-group[data-slate-index="${sIdx}"]`);
@@ -1761,7 +1774,7 @@ async function main() {
           checkBoxes(sl.id, boxes);
 
           // Check SVG apparatus elements: count `>= 3`, envelope `X ∈ [240, 6240], Y ∈ [64, 368]`,
-          // settled `stroke-dashoffset === '0'`, and `>= 12px` clearance against all 3 clause boxes!
+          // settled `stroke-dashoffset === '0'`, no active `clip-path`, `transform === 'none'`, and `>= 12px` clearance!
           const svgEl = groupEl?.querySelector('.slate-apparatus-svg');
           const svgNodes = svgEl
             ? Array.from(svgEl.querySelectorAll('path, line, circle, rect, polyline, polygon')).filter((el) => {
@@ -1797,6 +1810,12 @@ async function main() {
             }
             if (node.getAttribute('stroke') && node.getAttribute('stroke-dashoffset') !== '0') {
               styleViolations.push(`${sl.id}:svg#${nIdx} dashoffset=${node.getAttribute('stroke-dashoffset')}`);
+            }
+            if (node.hasAttribute('clip-path')) {
+              styleViolations.push(`${sl.id}:svg#${nIdx} lingering clip-path`);
+            }
+            if (node.style.transform !== '' && node.style.transform !== 'none') {
+              styleViolations.push(`${sl.id}:svg#${nIdx} lingering transform=${node.style.transform}`);
             }
             for (const tb of boxes) {
               const dx = Math.max(0, Math.max(sBox.left - tb.right, tb.left - sBox.right));
@@ -1845,13 +1864,13 @@ async function main() {
               }
             }
 
-            // 9.9 Step-Hold Studio 1:1 Camera Assertions:
-            //   (a) Zero premature reverse inside visible interval `[strikes[0], retractEnd]`
+            // 9.9 Ride-the-Line Studio 1:1 Camera Assertions:
+            //   (a) Zero premature reverse inside `100%`-opacity reading interval `[strikes[0], retractStart)`
             //   (b) Pre-positioned motionless arrival at `t = strikes[0]` on `c0`
-            //   (c) `18 / 18` clauses have `>= 1.10s` continuous zero-velocity dwell (`|dFocus/dt| === 0 && |focusX - cx| <= 420px`)
+            //   (e) `18 / 18` Live Strike Witness (already arrived & motionless at exact `t = strikes[c]`) + `>= 1.00s` motionless dwell
             const isRetro = sl.id === 'slate-5';
             let prevFx = focusFn(sl.strikes[0]);
-            for (let t = sl.strikes[0] + dt; t <= sl.retractEnd - 1e-6; t += dt) {
+            for (let t = sl.strikes[0] + dt; t <= sl.retractStart - 1e-6; t += dt) {
               const curFx = focusFn(t);
               const step = curFx - prevFx;
               if (!isRetro && step < -1e-4) {
@@ -1877,10 +1896,26 @@ async function main() {
               const t0 = sl.strikes[c];
               const t1 = sl.retractEnd;
               const cx = boxes[c].cx;
+
+              // (e) Live Strike Witness at exact strike instant `t = sl.strikes[c]`
+              const strikeFx = focusFn(t0);
+              const strikeNextFx = focusFn(t0 + dt);
+              const strikeDist = Math.abs(strikeFx - cx);
+              const strikeVel = Math.abs(strikeNextFx - strikeFx);
+              if (strikeDist <= 420 && strikeVel < 1e-4) {
+                liveWitnessCount++;
+              } else {
+                trackingViolations.push(
+                  `${sl.id}#${c} liveWitness@${t0}s(dist=${strikeDist.toFixed(0)}px,vel=${strikeVel.toFixed(3)})`,
+                );
+              }
+
               let bestDist = Infinity;
               let curStreak = 0;
               let bestStreak = 0;
-              for (let t = t0; t <= t1 - dt + 1e-6; t += dt) {
+              for (let step = 0; ; step++) {
+                const t = t0 + step * dt;
+                if (t > t1 - dt + 1e-6) break;
                 const fx = focusFn(t);
                 const fxNext = focusFn(t + dt);
                 const d = Math.abs(fx - cx);
@@ -1895,13 +1930,40 @@ async function main() {
               const dwellSec = bestStreak * dt;
               if (bestDist > maxTrackingDist) maxTrackingDist = bestDist;
               if (dwellSec < minDwellSec) minDwellSec = dwellSec;
-              if (bestDist <= 420 && dwellSec >= 1.40) {
+              if (bestDist <= 420 && dwellSec >= 1.00 - 1e-6) {
                 trackedCount++;
               } else {
                 trackingViolations.push(
                   `${sl.id}#${c}(cx=${cx.toFixed(0)},minDist=${bestDist.toFixed(0)}px,dwell=${dwellSec.toFixed(2)}s)`,
                 );
               }
+            }
+          }
+
+          // 9.9 (d) Causal Lead-in Active (`12 / 12` transitions: `c = 1, 2` at `tProbe = sl.strikes[c] - 0.15`)
+          for (const c of [1, 2]) {
+            const tProbe = Number((sl.strikes[c] - 0.15).toFixed(4));
+            window.renderAt(tProbe);
+            const activeLeadEls = svgEl
+              ? Array.from(svgEl.querySelectorAll('path, line, circle, rect, polyline, polygon')).filter((el) => {
+                  if (el.closest('defs')) return false;
+                  const cs = window.getComputedStyle(el);
+                  if (cs.visibility !== 'visible') return false;
+                  const dashOff = el.getAttribute('stroke-dashoffset');
+                  const dashVal = dashOff !== null ? parseFloat(dashOff) : NaN;
+                  const midDash =
+                    dashOff !== null &&
+                    dashOff !== '0' &&
+                    Number.isFinite(dashVal) &&
+                    dashVal > 0.01 &&
+                    dashVal < 0.99;
+                  return midDash || el.hasAttribute('clip-path');
+                })
+              : [];
+            if (activeLeadEls.length >= 1) {
+              causalLeadInCount++;
+            } else {
+              causalLeadInViolations.push(`${sl.id}#${c}@${tProbe}s(activeLead=0)`);
             }
           }
         }
@@ -1978,6 +2040,8 @@ async function main() {
           typoComboCount: typoCombos.size,
           typoCombos: Array.from(typoCombos),
           trackedCount,
+          liveWitnessCount,
+          causalLeadInCount,
           maxTrackingDist,
           minDwellSec,
           visibleReverseCount,
@@ -1996,6 +2060,7 @@ async function main() {
           verbatimViolations,
           topologyViolations,
           trackingViolations,
+          causalLeadInViolations,
         };
       },
       { slates: SLATES_SPEC, colSpec: COLOPHON_SPEC },
@@ -2014,10 +2079,13 @@ async function main() {
     const g9ConcreteTopologyOk =
       g9LayoutAndStyle.topologyViolations.length === 0 &&
       g9LayoutAndStyle.trackingViolations.length === 0 &&
+      g9LayoutAndStyle.causalLeadInViolations.length === 0 &&
       g9LayoutAndStyle.visibleReverseCount === 0 &&
-      g9LayoutAndStyle.minDwellSec >= 1.40 &&
+      g9LayoutAndStyle.minDwellSec >= 1.00 - 1e-6 &&
       g9LayoutAndStyle.typoComboCount >= 5 &&
       g9LayoutAndStyle.trackedCount === 18 &&
+      g9LayoutAndStyle.liveWitnessCount === 18 &&
+      g9LayoutAndStyle.causalLeadInCount === 12 &&
       g9LayoutAndStyle.svgCounts.every((n) => n >= 3);
 
     const rgainSlatePaperOff = (40 * STAGE_W + 40) * 3;
@@ -2058,21 +2126,24 @@ async function main() {
           const sl = slates[sIdx];
           for (let c = 0; c < 3; c++) {
             const st = sl.strikes[c];
+            const moveDur = sl.moveDurs?.[c] ?? 0.24;
             const el = document.querySelector(`.slate-clause-wrap[data-slate-index="${sIdx}"][data-clause-index="${c}"]`);
             window.renderAt(Math.max(0, st - 0.02));
             const opPre = parseFloat(window.getComputedStyle(el).opacity || '0');
-            window.renderAt(st + 0.20);
+            window.renderAt(st + 0.18);
+            const opInk = parseFloat(window.getComputedStyle(el).opacity || '0');
+            window.renderAt(st + moveDur);
             const csLanded = window.getComputedStyle(el);
             const opLanded = parseFloat(csLanded.opacity || '0');
-            if (opPre > 0.001 || opLanded < 0.999 || csLanded.transform !== 'none') {
-              bad.push(`${sl.id}#${c}@${st}s(pre=${opPre},landed=${opLanded},tr=${csLanded.transform})`);
+            if (opPre > 0.001 || opInk < 0.999 || opLanded < 0.999 || csLanded.transform !== 'none') {
+              bad.push(`${sl.id}#${c}@${st}s(pre=${opPre},ink=${opInk},landed=${opLanded},tr=${csLanded.transform})`);
             }
           }
         }
         const colEl = document.querySelector('.colophon-center');
         window.renderAt(colStamp - 0.02);
         const colPre = parseFloat(window.getComputedStyle(colEl).opacity || '0');
-        window.renderAt(colStamp + 0.20);
+        window.renderAt(colStamp + 0.24);
         const colCs = window.getComputedStyle(colEl);
         const colLanded = parseFloat(colCs.opacity || '0');
         window.renderAt(colWingEnd);
@@ -2091,14 +2162,14 @@ async function main() {
     );
     const g9DownbeatOk = allStrikeTimes.length === 19 && g9MaxBeatErr < 1e-6 && g9LivePhaseCheck.length === 0;
 
-    // 9.8 Parallel-Worker GPU Subpixel Identity (`Page A` fractional warmup vs fresh `Page B` at `5.0s`, `186.8s`, `251.0s` === `0 LSB`)
+    // 9.8 Parallel-Worker GPU Subpixel Identity (`Page A` fractional warmup vs fresh `Page B` at `5.5s`, `187.85s`, `251.0s` === `0 LSB`)
     await page.evaluate(() => window.renderAt(0.55));
     await page.screenshot({ type: 'png', timeout: 0 });
-    const workerASlate1Buf = await captureRgbAt(page, 5.0);
+    const workerASlate1Buf = await captureRgbAt(page, 5.5);
 
     await page.evaluate(() => window.renderAt(182.05));
     await page.screenshot({ type: 'png', timeout: 0 });
-    const workerASlate5Buf = await captureRgbAt(page, 186.8);
+    const workerASlate5Buf = await captureRgbAt(page, 187.85);
 
     await page.evaluate(() => window.renderAt(248.85));
     await page.screenshot({ type: 'png', timeout: 0 });
@@ -2107,8 +2178,8 @@ async function main() {
     const workerPageB = await context.newPage();
     await workerPageB.goto(url, { waitUntil: 'load', timeout: 60000 });
     await workerPageB.evaluate(() => window.motionReady);
-    const workerBSlate1Buf = await captureRgbAt(workerPageB, 5.0);
-    const workerBSlate5Buf = await captureRgbAt(workerPageB, 186.8);
+    const workerBSlate1Buf = await captureRgbAt(workerPageB, 5.5);
+    const workerBSlate5Buf = await captureRgbAt(workerPageB, 187.85);
     const workerBColBuf = await captureRgbAt(workerPageB, COLOPHON_SPEC.stillT);
     await workerPageB.close();
 
@@ -2158,9 +2229,9 @@ async function main() {
 
     const totalMissingGlyphs = (offlineCmap.koMissing?.length ?? 1) + (offlineCmap.monoMissing?.length ?? 1);
     gates.push({
-      id: 'G9 (6연 구체시·도면·StepHold·콜로폰)',
+      id: 'G9 (6연 구체시·도면·인과체인·콜로폰)',
       passed: g9Pass,
-      detail: `폰트폴백=${totalMissingGlyphs} · 차폐=${g9MinMaskedWhite255.toFixed(2)}% · 3권역최소먹=${g9MinZoneInk}px(|corr|=${g9MaxCorr.toFixed(3)}) · 바위정지=${g9RockChangedPx}px(${g9RockMaxDiff}LSB) · 병렬워커=${workerSlate1Diff}/${workerSlate5Diff}/${workerColDiff}LSB · 활자조합=${g9LayoutAndStyle.typoComboCount}종 · SVG최소이격=${g9LayoutAndStyle.minSvgTextClearance.toFixed(1)}px(요소=[${g9LayoutAndStyle.svgCounts.join('/')}]) · StepHold=${g9LayoutAndStyle.trackedCount}/18(최소정지=${g9LayoutAndStyle.minDwellSec.toFixed(2)}s,역주행=${g9LayoutAndStyle.visibleReverseCount},maxΔ=${g9LayoutAndStyle.maxTrackingDist.toFixed(0)}px) · 콜로폰대칭오차=${g9LayoutAndStyle.colWingSymmetryErr.toFixed(1)}px · 엔벨로프X[${g9LayoutAndStyle.minLeft.toFixed(0)}..${g9LayoutAndStyle.maxRight.toFixed(0)}]Y[${g9LayoutAndStyle.minTop.toFixed(0)}..${g9LayoutAndStyle.maxBottom.toFixed(0)}] · 120BPM정박=${allStrikeTimes.length}/19`,
+      detail: `폰트폴백=${totalMissingGlyphs} · 차폐=${g9MinMaskedWhite255.toFixed(2)}% · 3권역최소먹=${g9MinZoneInk}px(|corr|=${g9MaxCorr.toFixed(3)}) · 바위정지=${g9RockChangedPx}px(${g9RockMaxDiff}LSB) · 병렬워커=${workerSlate1Diff}/${workerSlate5Diff}/${workerColDiff}LSB · 활자조합=${g9LayoutAndStyle.typoComboCount}종 · SVG최소이격=${g9LayoutAndStyle.minSvgTextClearance.toFixed(1)}px(요소=[${g9LayoutAndStyle.svgCounts.join('/')}]) · 인과선행=${g9LayoutAndStyle.causalLeadInCount}/12 · 라이브목격=${g9LayoutAndStyle.liveWitnessCount}/18 · StepHold=${g9LayoutAndStyle.trackedCount}/18(최소정지=${g9LayoutAndStyle.minDwellSec.toFixed(2)}s,역주행=${g9LayoutAndStyle.visibleReverseCount},maxΔ=${g9LayoutAndStyle.maxTrackingDist.toFixed(0)}px) · 콜로폰대칭오차=${g9LayoutAndStyle.colWingSymmetryErr.toFixed(1)}px · 엔벨로프X[${g9LayoutAndStyle.minLeft.toFixed(0)}..${g9LayoutAndStyle.maxRight.toFixed(0)}]Y[${g9LayoutAndStyle.minTop.toFixed(0)}..${g9LayoutAndStyle.maxBottom.toFixed(0)}] · 120BPM정박=${allStrikeTimes.length}/19`,
     });
 
     for (const g of gates) {

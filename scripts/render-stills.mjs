@@ -3,7 +3,7 @@
  * 12/12 전시 제출용 6480 × 432 무손실 대표 이미지(PNG) 추출기 (8종 골든 스틸)
  *
  * Usage:
- *   node scripts/render-stills.mjs [--times=4.5,44.0,80.0,126.5,140.5,176.0,222.0,251.0] [--out-dir=renders/stills] [--r-gain=1.0] [--skip-build]
+ *   node scripts/render-stills.mjs [--times=5.8,44.0,80.0,126.5,140.5,176.0,222.0,251.0] [--out-dir=renders/stills] [--r-gain=1.0] [--skip-build]
  */
 
 import fs from 'node:fs';
@@ -20,7 +20,7 @@ import {
   startDistServer,
 } from './lib/render-common.mjs';
 
-const DEFAULT_TIMES = [4.5, 44.0, 80.0, 126.5, 140.5, 176.0, 222.0, 251.0];
+const DEFAULT_TIMES = [5.8, 44.0, 80.0, 126.5, 140.5, 176.0, 222.0, 251.0];
 const DEFAULT_OUT_DIR = 'renders/stills';
 
 function readPngDimensions(filePath) {
@@ -64,7 +64,7 @@ Usage:
   node scripts/render-stills.mjs [options]
 
 Options:
-  --times=4.5,44.0,80.0,126.5,140.5,176.0,222.0,251.0 추출할 골든 프레임 타임스탬프 목록(초, 쉼표 구분)
+  --times=5.8,44.0,80.0,126.5,140.5,176.0,222.0,251.0 추출할 골든 프레임 타임스탬프 목록(초, 쉼표 구분)
   --out-dir=renders/stills                출력 디렉터리 (기본 renders/stills)
   --r-gain=1.0                            현장 적색기 보정 R 채널 배율 0.50..1.00
   --skip-build                            vite build 생략

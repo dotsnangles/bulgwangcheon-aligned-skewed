@@ -955,14 +955,14 @@ body.raw-mode {
 }
 
 .colophon-rule.is-left {
-  width: 850px;
-  flex: 0 0 850px;
+  width: 696px;
+  flex: 0 0 696px;
   transform-origin: right center;
 }
 
 .colophon-rule.is-right {
-  width: 850px;
-  flex: 0 0 850px;
+  width: 696px;
+  flex: 0 0 696px;
   transform-origin: left center;
 }
 
@@ -984,7 +984,7 @@ body.raw-mode {
   line-height: 1.15;
   letter-spacing: 0.32em;
   margin-right: -0.32em;
-  margin-top: 13px;
+  margin-top: 15.5px;
   color: #000000;
   white-space: nowrap;
   background: transparent;

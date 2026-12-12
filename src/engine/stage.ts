@@ -34,6 +34,7 @@ import {
   TARGET_PHRASE_PIECES,
   type AlignedHeroSlide,
   type CardSpec,
+  type CorpusBundle,
   type SkewedStationSpec,
 } from '../data/corpus.ts';
 import {
@@ -54,6 +55,7 @@ import { getDecodedPlate, getPlateById } from '../illustrations.ts';
 import {
   computePanoramicLayouts,
   COSINE_LABEL_SANCTUARIES,
+  type PanoramicLayouts,
   fragmentBox,
 } from '../layouts/deconstruct-layout.ts';
 import {
@@ -134,9 +136,19 @@ interface StationBeaconDom {
   readonly at: number;
 }
 
+export interface CloudPose {
+  sx: number; sy: number; wz: number; cs: number; co: number; cGray: number; frontVis: number;
+}
+export type CloudEvaluator = (index: number, bodySeconds: number) => CloudPose;
+
 export interface MotionStageOptions {
   canvasScale?: number;
   redGain?: number;
+  /** Optional edit hooks; omitted for the unchanged 256-second original. */
+  bodyClock?: boolean;
+  ledPresentation?: boolean;
+  corpus?: CorpusBundle;
+  cloudLayout?: (layouts: PanoramicLayouts) => CloudEvaluator;
 }
 
 export interface MotionStageHandle {
@@ -249,9 +261,10 @@ const FOCUS_KEYFRAMES: readonly { readonly t: number; readonly x: number }[] = [
 
 export function createMotionStage(host: HTMLElement, options: MotionStageOptions = {}): MotionStageHandle {
   const canvasScale = options.canvasScale ?? 1;
-  const corpus = getCorpus();
+  const corpus = options.corpus ?? getCorpus();
   const { fragments, targetIndex, neighborIndices, topEdges, rankedPairs } = corpus;
   const layouts = computePanoramicLayouts(fragments, rankedPairs, targetIndex, neighborIndices);
+  const customCloud = options.cloudLayout?.(layouts);
 
   const boxW0 = new Float32Array(fragments.length);
   const boxDW = new Float32Array(fragments.length);
@@ -1952,7 +1965,8 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
   // 6 Independent Equidistant Star-Cluster Centers (`Cloud 3D`, `112.5..128.0s`) & Static C∞ Sanctuary Arch Constants
   const cloudBayCentersX = [450, 1566, 2682, 3798, 4914, 6030] as const;
 
-  const evalCloudClusterNode = (i: number, tEval: number) => {
+  const evalCloudClusterNode = (i: number, tEval: number): CloudPose => {
+    if (customCloud) return customCloud(i, tEval);
     const f = fragments[i]!;
     const bayIdx = f.cluster; // 6 independent star clusters (`0..5`), separated by 5 `304px` pure-white canyons!
     const phi = (bayIdx % 2) * Math.PI + bayIdx * 0.35 + (tEval - 112.5) * 0.50;
@@ -2263,6 +2277,7 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
   ];
 
   function getFocusX(tMasterRaw: number): number {
+    if (options.bodyClock) return getInnerFocusX(clamp(tMasterRaw, 0, INNER_DURATION));
     const mapped = mapMasterToInnerClock(tMasterRaw);
     const tM = mapped.tMaster;
     const slate6Start = SLATES[SLATES.length - 1]!.mStart; // 240.0
@@ -2992,6 +3007,7 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
     const foldConvergeU = inAct1Arch ? easeInOutCubic(progress(t, 42.50, 43.90)) : 0;
 
     const drawPrismHatch = (gateLeft: number, op: number) => {
+      if (options.ledPresentation) return;
       if (op <= 0.004) return;
       ctx.save();
       ctx.globalAlpha = op;
@@ -3723,7 +3739,7 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
           s = lerp(s, cl.cs, uCloud);
           o = lerp(o, cl.co, uCloud);
           gray = lerp(gray, cl.cGray, uCloud);
-          zIdx = Math.round(10 + cl.frontVis * 65);
+          zIdx = customCloud && f.isMacroHub ? 90 : Math.round(10 + cl.frontVis * 65);
         }
 
         // 7) Morph -> `orbit2D` (`128.0..138.0s`): Co-Phase Radial Breathing + Panorama Glide (`0` Overtaking Collisions!)
@@ -4093,7 +4109,7 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
             ctx.arc(curEndX, curEndY, 3.5, 0, Math.PI * 2);
             ctx.stroke();
 
-            if (dimOp > 0.05) {
+            if (dimOp > 0.05 && !options.ledPresentation) {
               pendingBadges.push({ labelX, labelY, dimOp, dimText: cal.dimText });
             }
           }
@@ -4175,7 +4191,7 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
 
       // Triple Left/Center/Right Reading Scan Cursors (`79.2 – 86.6s`) so every 1:1 crop sees active editorial scanning!
       const readScanOp = win(t, 79.2, 86.6, 0.65);
-      if (readScanOp > 0.01) {
+      if (readScanOp > 0.01 && !options.ledPresentation) {
         const uScan = smootherstep(79.2, 86.6, t);
         const cursors = [
           lerp(180, 2240, uScan),
@@ -4754,6 +4770,12 @@ export function createMotionStage(host: HTMLElement, options: MotionStageOptions
    * 100% Pure Deterministic `252.0s` Exhibition Master Frame Renderer (`0 LSB` error under arbitrary jumps).
    */
   function renderAt(tMasterRaw: number): void {
+    if (options.bodyClock) {
+      fadeWash.style.opacity = '0';
+      world.style.visibility = 'visible';
+      renderWorldAt(clamp(tMasterRaw, 0, INNER_DURATION));
+      return;
+    }
     const mapped = mapMasterToInnerClock(tMasterRaw);
     const t = clamp(mapped.tInner, 0, INNER_DURATION);
 

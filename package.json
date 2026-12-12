@@ -14,7 +14,11 @@
     "render:clip": "node scripts/render-mp4.mjs --start=12 --duration=8 --out=renders/clip-preview.mp4",
     "render:master": "node scripts/render-mp4.mjs",
     "render:stills": "node scripts/render-stills.mjs",
-    "render:verify": "node scripts/verify-mp4.mjs"
+    "render:verify": "node scripts/verify-mp4.mjs",
+    "dev:led90": "vite --port 4321 --open \"/?edition=led90&pause=1\"",
+    "render:led90": "node scripts/render-mp4.mjs --edition=led90",
+    "stills:led90": "node scripts/render-stills.mjs --edition=led90",
+    "verify:led90": "node scripts/verify-led90.mjs"
   },
   "dependencies": {
     "three": "^0.174.0"

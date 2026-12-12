@@ -1,0 +1,123 @@
+{
+  "id": "led90",
+  "label": "90초 · 웹사이트 raw 편집안",
+  "status": "render-approved",
+  "sourceCommit": "a361192c18081aee79beb1034357ec16ed3f7b10",
+  "loopFadeSeconds": 0.65,
+  "segments": [
+    {
+      "id": "typing",
+      "label": "검색어 입력",
+      "duration": 4,
+      "source": [
+        18.45,
+        18.45
+      ]
+    },
+    {
+      "id": "cards",
+      "label": "카드 · 연결",
+      "duration": 18,
+      "source": [
+        18.45,
+        43.6
+      ]
+    },
+    {
+      "id": "split",
+      "label": "페이지 · 분해",
+      "duration": 8,
+      "source": [
+        43.6,
+        63.6
+      ]
+    },
+    {
+      "id": "scan",
+      "label": "파편 · 스캔",
+      "duration": 5,
+      "source": [
+        63.6,
+        78
+      ]
+    },
+    {
+      "id": "reading",
+      "label": "읽는 순서",
+      "duration": 8,
+      "source": [
+        78,
+        87
+      ]
+    },
+    {
+      "id": "helix",
+      "label": "읽는 순서 · 3D",
+      "duration": 12,
+      "source": [
+        87,
+        102
+      ]
+    },
+    {
+      "id": "meaning",
+      "label": "상호 유사도",
+      "duration": 7,
+      "source": [
+        102,
+        112.5
+      ]
+    },
+    {
+      "id": "cloud",
+      "label": "상호 유사도 · 3D",
+      "duration": 10,
+      "source": [
+        112.5,
+        128
+      ]
+    },
+    {
+      "id": "orbit",
+      "label": "검색어 유사도",
+      "duration": 8,
+      "source": [
+        128,
+        138
+      ]
+    },
+    {
+      "id": "dome",
+      "label": "검색어 유사도 · 돔",
+      "duration": 10,
+      "source": [
+        138,
+        148.35
+      ]
+    }
+  ],
+  "cardDissolve": {
+    "start": 18.5,
+    "selected": 20,
+    "pageStart": 20.5,
+    "pageReady": 21.5,
+    "scatter": 23.5,
+    "spread": 26,
+    "end": 28,
+    "station": 2,
+    "centerX": 3240,
+    "width": 440,
+    "height": 332
+  },
+  "semanticSpace": {
+    "fov": 24,
+    "spread": 1180,
+    "nearDepth": 350,
+    "farDepth": -920,
+    "cameraTravel": 180
+  },
+  "typographicDepth": {
+    "helixCount": 360,
+    "domeCount": 480
+  }
+}

@@ -1,0 +1,67 @@
+/* Scoped to the 90-second edit. Original exhibition typography stays intact. */
+.led90-stage .essay-slate-layer,
+.led90-stage .datum-query-anchor,
+.led90-stage .press-layer,
+.led90-stage .prism-gate,
+.led90-stage .station-meta-col,
+.led90-stage .monolith-metric,
+.led90-stage .monolith-body,
+.led90-stage .history-rail-wrap,
+.led90-stage .spread-hero-meta,
+.led90-stage .frag-lab,
+.led90-stage .orbit-center-sanctuary,
+.led90-stage .periphery-num-tag { display: none !important; }
+.led90-stage .monolith-band { flex-basis: 42px; height: 42px; font-size: 30px; }
+.led90-stage .monolith-card.is-hero .monolith-plate-wrap { flex: 1 1 auto; height: auto; }
+.led90-stage .frag.is-img { padding: 0; border: 0; background: transparent; }
+
+.led90-stage .swiss-grid-svg { display: none; }
+.led-search {
+  position: absolute;
+  left: 3240px;
+  top: 216px;
+  transform: translate(-50%, -50%);
+  width: 1100px;
+  min-height: 118px;
+  padding: 0 10px 16px;
+  border-bottom: 1px solid #000;
+  font: 500 80px/1.2 var(--font-serif);
+  letter-spacing: 0;
+  white-space: pre;
+  z-index: 60;
+}
+.led-search-caret {
+  display: inline-block;
+  height: 82px;
+  margin-left: 8px;
+  border-left: 2px solid #000;
+  vertical-align: -12px;
+}
+
+/* Selected sheet and its own fragment bridge, in the same 6480×432 coordinates. */
+.led-card-dissolve { position: absolute; inset: 0; z-index: 20; pointer-events: none; }
+
+/* Only flow and stage sizing: ordinary paragraphs and default-looking hyperlinks. */
+.led-webpage {
+  position: absolute; left: 100px; top: 34px; width: 6280px; height: 364px;
+  columns: 6; column-gap: 48px; column-fill: balance;
+  font: 400 18px/1.35 var(--font-serif); color: #000; background: transparent;
+}
+.led-webpage p { margin: 0 0 1em; }
+.led-webpage .led-web-fragment { display: inline-block; white-space: nowrap; }
+.led-webpage a { color: #0000ee; text-decoration: underline; }
+.led-webpage img { float: right; width: 180px; height: 116px; margin: 0 0 12px 14px; object-fit: cover; visibility: hidden; }
+/* Font size changes during disassembly: avoid cached compositor glyph rasters. */
+.led-dissolve-fragment { will-change: auto; }
+
+/* Repaint projected glyphs as one bounded layer: per-glyph GPU caches otherwise
+   retain different rasters when seeking from a different 3D scale/depth. */
+.led90-stage .frag-layer { contain: paint; }
+.led90-stage .frag { will-change: auto; }
+.led-depth-layer { position: absolute; inset: 0; pointer-events: none; }
+.led-depth-word {
+  position: absolute; left: 0; top: 0; white-space: nowrap;
+  font: 400 18px/1.18 var(--font-serif); letter-spacing: -0.005em;
+  paint-order: stroke fill; -webkit-text-stroke: 1px #fff;
+  transform-origin: 50% 50%; will-change: auto;
+}

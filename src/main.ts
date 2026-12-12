@@ -8,8 +8,9 @@
  */
 
 import './style.css';
-import { DURATION, mapInnerToMasterClock } from './data/slates.ts';
-import { createMotionStage } from './engine/stage.ts';
+import { mapInnerToMasterClock } from './data/slates.ts';
+import { getEdition } from './edits/editions.ts';
+import { prepareLedPlates } from './edits/prepare-plates.ts';
 import { preloadAllPlates } from './illustrations.ts';
 import { parseRedGain } from './math.ts';
 import { mountStudio } from './studio.ts';
@@ -27,24 +28,29 @@ declare global {
 window.mapInnerToMaster = mapInnerToMasterClock;
 
 const params = new URLSearchParams(window.location.search);
+const edition = getEdition(params);
 const isRawMode = params.get('raw') === '1' || params.get('raw') === 'true';
 const app = document.getElementById('app')!;
+const prepareAssets = async () => {
+  await Promise.all([document.fonts.ready, preloadAllPlates(app)]);
+  if (edition.id === 'led90') await prepareLedPlates(app);
+};
 
 if (isRawMode) {
   document.body.classList.add('raw-mode');
   const redGain = parseRedGain(params);
-  const stage = createMotionStage(app, { canvasScale: 1.0, redGain });
-  window.MOTION_DURATION = DURATION;
+  const stage = edition.createStage(app, { canvasScale: 1.0, redGain });
+  window.MOTION_DURATION = edition.duration;
   window.renderAt = (seconds: number) => {
     stage.renderAt(seconds);
   };
   window.getFocusX = (seconds: number) => stage.getFocusX(seconds);
   const initialT = params.has('t') ? Number(params.get('t')) : 0;
-  window.motionReady = Promise.all([document.fonts.ready, preloadAllPlates(app)]).then(() => {
+  window.motionReady = prepareAssets().then(() => {
     stage.renderAt(Number.isFinite(initialT) ? initialT : 0);
     return true;
   });
 } else {
   mountStudio(app);
-  window.motionReady = Promise.all([document.fonts.ready, preloadAllPlates(app)]).then(() => true);
+  window.motionReady = prepareAssets().then(() => true);
 }

@@ -4,11 +4,11 @@
  * 15:1 full-span overview + 1:1 native-pixel viewport + Act I..IV jump + `?rgain=` + deep-link sharing.
  */
 
-import { DURATION, SCENES, STAGE_CAPTIONS, STAGE_H, STAGE_W } from './data/timeline.ts';
-import { createMotionStage } from './engine/stage.ts';
+import { STAGE_H, STAGE_W } from './data/timeline.ts';
+import { getEdition } from './edits/editions.ts';
 import { beatPulse, clamp, parseRedGain } from './math.ts';
 
-function fmtTime(sec: number, wrap = true): string {
+function formatTime(sec: number, DURATION: number, wrap = true): string {
   const s = wrap ? ((sec % DURATION) + DURATION) % DURATION : Math.max(0, sec);
   const mm = Math.floor(s / 60);
   const rem = s - mm * 60;
@@ -40,6 +40,9 @@ async function copyTextToClipboard(text: string): Promise<void> {
 
 export function mountStudio(app: HTMLElement): void {
   const urlParams = new URLSearchParams(window.location.search);
+  const edition = getEdition(urlParams);
+  const { duration: DURATION, scenes: SCENES, captions: STAGE_CAPTIONS, createStage: createMotionStage } = edition;
+  const fmtTime = (seconds: number, wrap = true) => formatTime(seconds, DURATION, wrap);
   const redGain = parseRedGain(urlParams);
   const hasRedGain = redGain < 0.9999;
 
@@ -50,10 +53,12 @@ export function mountStudio(app: HTMLElement): void {
   shell.innerHTML = `
     <header class="studio-topbar">
       <div class="studio-brand">
-        <h1>정렬과 사선 (Aligned / Skewed)</h1>
+        <h1>정렬과 사선 (Aligned / Skewed) · ${edition.label}</h1>
         <span>6480 × 432 px (15:1) Moving Image · 120 BPM · ${DURATION.toFixed(1)}s (${totalTimeLabel}) · Zero-UI Exhibition Master</span>
       </div>
       <div class="studio-meta-links">
+        <a href="?edition=original&pause=1">원본</a>
+        <a href="?edition=led90&pause=1">90초 편집안</a>
         ${hasRedGain ? `<span class="rgain-badge" title="현장 리허설 적색기 보정 활성">R-Gain ${redGain.toFixed(2)}</span>` : ''}
         <button type="button" class="ctrl-btn" id="btn-copy-link">현재 장면 링크 복사</button>
         <a id="link-raw-mode" href="?raw=1&t=0.0" target="_blank" rel="noreferrer">Raw 6480×432 Stage (?raw=1)</a>
@@ -186,6 +191,7 @@ export function mountStudio(app: HTMLElement): void {
   let lastRawHref = '';
   const buildRawHref = (t: number): string => {
     const q = new URLSearchParams();
+    q.set('edition', edition.id);
     q.set('raw', '1');
     q.set('t', t.toFixed(1));
     if (hasRedGain) q.set('rgain', redGain.toFixed(2));
@@ -207,6 +213,7 @@ export function mountStudio(app: HTMLElement): void {
   btnCopyLink.addEventListener('click', async () => {
     const shareUrl = new URL(window.location.href);
     const q = new URLSearchParams();
+    q.set('edition', edition.id);
     q.set('t', curTime.toFixed(1));
     q.set('x', String(Math.round(panCenterX)));
     q.set('zoom', detailZoom === 0.65 ? '0.65' : '1');

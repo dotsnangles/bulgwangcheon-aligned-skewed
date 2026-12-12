@@ -20,6 +20,8 @@ import {
   startDistServer,
 } from './lib/render-common.mjs';
 
+import { getRenderEdition } from './lib/editions.mjs';
+
 const DEFAULT_TIMES = [5.8, 44.0, 80.0, 126.5, 140.5, 176.0, 222.0, 251.0];
 const DEFAULT_OUT_DIR = 'renders/stills';
 
@@ -64,6 +66,7 @@ Usage:
   node scripts/render-stills.mjs [options]
 
 Options:
+  --edition=original                     원본 / led90 편집안
   --times=5.8,44.0,80.0,126.5,140.5,176.0,222.0,251.0 추출할 골든 프레임 타임스탬프 목록(초, 쉼표 구분)
   --out-dir=renders/stills                출력 디렉터리 (기본 renders/stills)
   --r-gain=1.0                            현장 적색기 보정 R 채널 배율 0.50..1.00
@@ -73,8 +76,9 @@ Options:
     return;
   }
 
-  const times = parseTimes(flags.times);
-  const outDir = path.resolve(ROOT_DIR, String(flags['out-dir'] ?? DEFAULT_OUT_DIR));
+  const edition = getRenderEdition(flags.edition);
+  const times = flags.times ? parseTimes(flags.times) : edition.stills;
+  const outDir = path.resolve(ROOT_DIR, String(flags['out-dir'] ?? (edition.id === 'led90' ? 'renders/led90-stills' : DEFAULT_OUT_DIR)));
   const rGain = clampRedGain(flags['r-gain'] ?? flags.rgain ?? 1.0);
   const skipBuild = flags['skip-build'] === true || flags['skip-build'] === '1';
 
@@ -95,7 +99,7 @@ Options:
       deviceScaleFactor: 1,
     });
     const page = await context.newPage();
-    const pageUrl = `${serverHandle.origin}/?raw=1&rgain=${rGain.toFixed(4)}`;
+    const pageUrl = `${serverHandle.origin}/?raw=1&edition=${edition.id}&rgain=${rGain.toFixed(4)}`;
 
     console.log(`\n[stills] 대표 이미지 ${times.length}장 추출 시작 (${STAGE_W}×${STAGE_H} PNG · R-Gain=${rGain.toFixed(2)})`);
     await page.goto(pageUrl, { waitUntil: 'load', timeout: 60000 });

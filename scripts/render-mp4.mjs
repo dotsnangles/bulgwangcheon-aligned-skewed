@@ -37,6 +37,7 @@ import {
   STAGE_W,
   startDistServer,
 } from './lib/render-common.mjs';
+import { getRenderEdition } from './lib/editions.mjs';
 import { verifyMp4 } from './verify-mp4.mjs';
 
 const DEFAULT_OUT = 'renders/bulgwangcheon-aligned-skewed-6480x432-master.mp4';
@@ -56,6 +57,7 @@ Usage:
   node scripts/render-mp4.mjs [options]
 
 Options:
+  --edition=original    원본 256초 / led90 90초 편집안
   --fps=30              프레임레이트 (기본 30, 예: --fps=60)
   --start=0             시작 초 (기본 0)
   --duration=<초>       렌더 길이 초 (기본 ${DURATION} - start)
@@ -102,10 +104,11 @@ async function main() {
     return;
   }
 
+  const edition = getRenderEdition(flags.edition);
   const fps = flags.fps !== undefined ? Number(flags.fps) : 30;
   const start = flags.start !== undefined ? Number(flags.start) : 0;
-  const duration = flags.duration !== undefined ? Number(flags.duration) : Math.max(0, DURATION - start);
-  const outArg = String(flags.out ?? DEFAULT_OUT);
+  const duration = flags.duration !== undefined ? Number(flags.duration) : Math.max(0, edition.duration - start);
+  const outArg = String(flags.out ?? edition.out);
   const outPath = path.resolve(ROOT_DIR, outArg);
   const defaultWorkers = Math.min(4, Math.max(2, os.cpus().length - 2));
   const workers = flags.workers !== undefined ? Math.max(1, Math.floor(Number(flags.workers))) : defaultWorkers;
@@ -119,6 +122,8 @@ async function main() {
   if (!Number.isFinite(start) || start < 0) throw new Error(`잘못된 --start 값: ${flags.start}`);
   if (!Number.isFinite(duration) || duration <= 0) throw new Error(`잘못된 --duration 값: ${flags.duration}`);
   if (!Number.isFinite(crf) || crf < 0 || crf > 51) throw new Error(`잘못된 --crf 값: ${flags.crf}`);
+
+  if (start + duration > edition.duration + 1e-6) throw new Error(`Requested range exceeds ${edition.duration}s edition.`);
 
   const totalFrames = Math.round(duration * fps);
   if (totalFrames < 1) throw new Error(`렌더 프레임 수가 1 미만입니다 (duration=${duration}, fps=${fps}).`);
@@ -160,7 +165,7 @@ async function main() {
       ],
     });
 
-    const pageUrl = `${serverHandle.origin}/?raw=1&rgain=${rGain.toFixed(4)}`;
+    const pageUrl = `${serverHandle.origin}/?raw=1&edition=${edition.id}&rgain=${rGain.toFixed(4)}`;
     console.log(`[render] Headless Chromium ${effectiveWorkers}개 워커 초기화 중 (${pageUrl})...`);
 
     const pages = await Promise.all(
@@ -363,6 +368,7 @@ async function main() {
   const report = await verifyMp4(outPath, {
     expectedFps: fps,
     expectedDuration: duration,
+    checkLoop: start === 0 && Math.abs(duration - edition.duration) < 1e-6,
   });
   if (!report.ok) {
     process.exit(1);
